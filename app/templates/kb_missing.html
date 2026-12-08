@@ -11,7 +11,7 @@
             {% for en, zh, url in official %}<li><a href="{{ url }}" target="_blank" rel="noopener">{{ t(en, zh) }}</a></li>{% endfor %}
         </ul>
         <div class="form-actions">
-            <a class="btn btn-primary" href="/" data-go-back>← {{ t('Back to where I was', '返回上一页') }}</a>
+            <a class="btn btn-primary" href="{{ back_url or '/knowledge' }}" data-go-back>← {{ t('Back to where I was', '返回上一页') }}</a>
             <a class="btn btn-ghost" href="/knowledge">{{ t('Knowledge & AI', '知识与 AI') }}</a>
         </div>
         <p class="xs muted" style="margin:10px 0 0">{{ t('If this page opened in a new tab, you can also simply close the tab — your entry on the item page stays as it was.', '如本页在新标签页中打开，也可直接关闭该标签页——条目页面上的填写内容保持不变。') }}</p>

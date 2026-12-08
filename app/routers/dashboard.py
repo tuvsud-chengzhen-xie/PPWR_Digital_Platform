@@ -36,26 +36,34 @@ def dashboard(request: Request, session: Session = Depends(get_session), user: U
         link = f"/projects/{p.id}"
         if pr["rejected"]:
             todo.append(dict(level="red", owner="client", title=f"{pr['rejected']} item(s) sent back for rework",
+                             title_zh=f"{pr['rejected']} 项已退回，需返工",
                              sub=f"{p.code} · {p.title}", href=f"{link}/collect?status=rejected"))
         if pr["awaiting_ai"]:
             todo.append(dict(level="orange", owner="expert", title=f"{pr['awaiting_ai']} submission(s) waiting for AI pre-review",
+                             title_zh=f"{pr['awaiting_ai']} 项提交待 AI 初审",
                              sub=f"{p.code} · {p.client.name}", href=f"/review?project={p.id}"))
         if pr["awaiting_expert"]:
             todo.append(dict(level="orange", owner="expert", title=f"{pr['awaiting_expert']} item(s) ready for expert decision",
+                             title_zh=f"{pr['awaiting_expert']} 项待专家决定",
                              sub=f"{p.code} · {p.client.name}", href=f"/review?project={p.id}"))
         if workflow.project_stage(p) == "ready":
             todo.append(dict(level="green", owner="expert", title="All items closed — issue TD & DoC",
+                             title_zh="全部条目已关闭——可签发 TD 与 DoC",
                              sub=f"{p.code} · {p.title}", href=f"{link}/documents"))
         if pr["pending"] and not user.is_expert:
             todo.append(dict(level="yellow", owner="client", title=f"{pr['pending']} item(s) still to collect",
+                             title_zh=f"{pr['pending']} 项仍待收集",
                              sub=f"{p.code} · {p.title}", href=f"{link}/collect?status=pending"))
     for d in outdated:
         todo.append(dict(level="red", owner="expert", title=f"{d.kind} {d.number} needs an update",
-                         sub=d.outdated_reason, href=f"/projects/{d.project_id}/documents"))
+                         title_zh=f"{d.kind} {d.number} 需要更新", sub=d.outdated_reason,
+                         sub_zh=changes.outdated_reason_zh(d.outdated_reason), href=f"/projects/{d.project_id}/documents"))
     for ev in open_changes:
-        todo.append(dict(level="orange", owner="both", title=f"{ev.code} {ev.title}",
-                         sub=f"{len(ev.impact.get('components', []))} component(s) · "
-                             f"{len(ev.impact.get('submissions', []))} item(s) affected — review the impact",
+        n_comp, n_sub = len(ev.impact.get('components', [])), len(ev.impact.get('submissions', []))
+        en, zh = changes.title_pair(ev)
+        todo.append(dict(level="orange", owner="both", title=f"{ev.code} {en}", title_zh=f"{ev.code} {zh}" if zh else "",
+                         sub=f"{n_comp} component(s) · {n_sub} item(s) affected — review the impact",
+                         sub_zh=f"涉及 {n_comp} 个组件 · {n_sub} 个条目——请评估影响",
                          href=f"/changes/{ev.id}"))
     rank = {"red": 0, "orange": 1, "yellow": 2, "green": 3}
     mine = [t for t in todo if t["owner"] in ("both", "expert" if user.is_expert else "client")]
@@ -69,11 +77,17 @@ def dashboard(request: Request, session: Session = Depends(get_session), user: U
         "drafts": sum(1 for d in docs if d.status == "draft"),
     }
     flow = [
-        ("Collect", f"{prog['pending'] + prog['rejected']:,} open", "Client uploads data & evidence per item"),
-        ("AI pre-review", f"{prog['awaiting_ai']:,} waiting", "Checks against the PPWR knowledge base"),
-        ("Expert review", f"{prog['awaiting_expert']:,} waiting", "TÜV SÜD approves, rejects or marks N/A"),
-        ("Generate", f"{kpis['drafts']:,} draft docs", "TD (Annex VII) & DoC (Annex VIII) from live data"),
-        ("Issue & maintain", f"{len(issued):,} issued · {len(outdated)} outdated", "Changes re-open what they touch"),
+        ("Collect", "收集", f"{prog['pending'] + prog['rejected']:,} open", f"{prog['pending'] + prog['rejected']:,} 项未完成",
+         "Client uploads data & evidence per item", "客户按条目上传数据与证据"),
+        ("AI pre-review", "AI 初审", f"{prog['awaiting_ai']:,} waiting", f"{prog['awaiting_ai']:,} 项待处理",
+         "Checks against the PPWR knowledge base", "依据 PPWR 知识库检查"),
+        ("Expert review", "专家复审", f"{prog['awaiting_expert']:,} waiting", f"{prog['awaiting_expert']:,} 项待处理",
+         "TÜV SÜD approves, rejects or marks N/A", "TÜV SÜD 批准、退回或确认不适用"),
+        ("Generate", "生成", f"{kpis['drafts']:,} draft docs", f"{kpis['drafts']:,} 份草稿文件",
+         "TD (Annex VII) & DoC (Annex VIII) from live data", "依据实时数据生成 TD（附件 VII）与 DoC（附件 VIII）"),
+        ("Issue & maintain", "签发与维护", f"{len(issued):,} issued · {len(outdated)} outdated",
+         f"{len(issued):,} 份已签发 · {len(outdated)} 份需更新",
+         "Changes re-open what they touch", "变更会重新打开受影响的条目"),
     ]
     return render("dashboard.html", base_context(request, session, "dashboard", rows=rows, todo=mine[:9],
                                                  kpis=kpis, flow=flow, expiring=expiring[:6],

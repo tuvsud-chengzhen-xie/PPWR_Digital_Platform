@@ -39,6 +39,8 @@ CERT_TYPES = {
 CERT_SHORT = {"hm": "Heavy metals", "pf": "PFAS", "rc": "Recyclability", "doc": "Supplier DoC",
               "td": "TDS", "comp": "Composition", "pcr": "PCR", "iso": "ISO", "fsc": "FSC/PEFC",
               "oth": "Other"}
+CERT_SHORT_ZH = {"hm": "重金属", "pf": "PFAS", "rc": "可回收性", "doc": "供应商 DoC", "td": "TDS", "comp": "成分",
+                 "pcr": "PCR", "iso": "ISO", "fsc": "FSC/PEFC", "oth": "其他"}
 # Which catalogue items a supplier certificate evidences — the edges the change engine walks.
 CERT_ITEMS = {
     "hm": ["C04-16", "C04-70", "C15-59"], "pf": ["C04-17", "C04-71", "C15-60"], "rc": ["C05-19", "C15-63"],

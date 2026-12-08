@@ -484,9 +484,13 @@ def project_gaps(project) -> dict:
     for e in project.evidence:
         ev_by.setdefault(e.item_id, []).append(e)
     excluded = 0
+    # How the project header's "to collect" (all pending items in the TD) relates to this list
+    recon = {"pending": 0, "rejected": 0, "review": 0, "hdr_platform": 0, "hdr_not_required": 0}
     for s in project.submissions:
         it = catalogue.item(s.item_id)
         if it is None or it.get("system"):
+            if it is not None and s.status == "pending" and s.in_td:
+                recon["hdr_platform"] += 1
             continue   # assembled by the platform — nothing for the client to collect
         done = s.status in ("approved", "na")
         ob = obligation(project, s.unit, s.item_id, done=done)
@@ -494,8 +498,12 @@ def project_gaps(project) -> dict:
             excluded += 1
             continue   # optional content the manufacturer left out of the final TD
         counts[ob.code] += 0 if done else 1
+        if not done and ob.code == "not_required" and s.status == "pending":
+            recon["hdr_not_required"] += 1
         if done or ob.code == "not_required":
             continue
+        recon["review" if s.status in ("submitted", "ai_reviewed") else
+              "rejected" if s.status == "rejected" else "pending"] += 1
         evidence = [e for e in ev_by.get(s.item_id, []) if e.unit_id in (s.unit_id, None)]
         g = item_guidance(s.item_id)
         ctx = {"data": s.data or {}, "evidence": evidence, "g": g, "project": project, "unit": s.unit,
@@ -506,7 +514,8 @@ def project_gaps(project) -> dict:
                      "met": sum(1 for *_x, ok in mins if ok), "total": len(mins)})
     rows.sort(key=lambda r: (ORDER[r["ob"].code], r["ob"].due or dt.date.max, r["sub"].item_id,
                              r["sub"].unit.code if r["sub"].unit else ""))
-    return {"rows": rows, "counts": counts, "excluded": excluded,
+    recon["hdr_pending"] = recon["pending"] + recon["hdr_platform"] + recon["hdr_not_required"]
+    return {"rows": rows, "counts": counts, "excluded": excluded, "recon": recon,
             "overdue": sum(1 for r in rows if r["ob"].overdue)}
 
 

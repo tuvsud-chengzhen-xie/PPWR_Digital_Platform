@@ -81,7 +81,7 @@
             <div class="rail-card">
                 <header class="rail-card-head"><span class="rail-card-eyebrow">{{ t('Changes from this supplier', '来自该供应商的变更') }}</span></header>
                 {% for ev in events %}
-                <a href="/changes/{{ ev.id }}" class="small" style="display:block;margin-bottom:8px;color:inherit;text-decoration:none"><span class="chip-id">{{ ev.code }}</span> {{ ev.title }}<br>
+                <a href="/changes/{{ ev.id }}" class="small" style="display:block;margin-bottom:8px;color:inherit;text-decoration:none"><span class="chip-id">{{ ev.code }}</span> {% set ct = chg_title(ev) %}{{ t(ct[0], ct[1]) }}<br>
                     <span class="badge {{ {'open': 'badge-warn', 'applied': 'badge-ok', 'dismissed': 'badge-muted'}[ev.status] }}">{{ t(ev.status, CHANGE_STATUS_ZH.get(ev.status)) }}</span> <span class="xs muted">{{ ev.created_at | ago }}</span></a>
                 {% else %}<p class="small muted" style="margin:0">{{ t('None.', '暂无。') }}</p>{% endfor %}
             </div>

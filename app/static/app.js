@@ -357,9 +357,30 @@
         }
     });
 
-    document.querySelectorAll("[data-go-back]").forEach(a => a.addEventListener("click", (e) => {
-        const ref = document.referrer;
-        if (ref && ref.startsWith(location.origin) && history.length > 1) { e.preventDefault(); history.back(); }
-        else if (window.opener && !window.opener.closed) { e.preventDefault(); window.close(); }
-    }));
+    // Remember where this page was entered from, so a language switch (which reloads the page and
+    // replaces the referrer) does not lose the way back.
+    const backKey = "ppwr-back:" + here;
+    const ref = document.referrer;
+    if (ref && ref.startsWith(location.origin)) {
+        const refPath = ref.slice(location.origin.length);
+        if (refPath.split("#")[0] !== here && !refPath.startsWith("/lang/") && !refPath.startsWith("/login")) {
+            try { sessionStorage.setItem(backKey, refPath); } catch (e) { /* storage off */ }
+        }
+    }
+    document.querySelectorAll("[data-go-back]").forEach(a => {
+        let target = null;
+        try { target = sessionStorage.getItem(backKey); } catch (e) { /* storage off */ }
+        if (target) a.href = target;
+        a.addEventListener("click", (e) => {
+            const fromRef = ref && ref.startsWith(location.origin) && ref.slice(location.origin.length) === target;
+            if (target && history.length > 1 && fromRef) { e.preventDefault(); history.back(); return; }
+            if (history.length <= 1) {
+                // opened in a new tab (links to source documents): close it to reveal the page it came
+                // from; browsers that refuse fall through to the remembered page in this tab
+                e.preventDefault();
+                window.close();
+                setTimeout(() => { location.href = a.href; }, 200);
+            }
+        });
+    });
 })();

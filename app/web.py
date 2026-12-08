@@ -11,7 +11,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from . import ai_review, applicability, catalogue, config, i18n, workflow
+from . import ai_review, applicability, catalogue, changes, config, i18n, workflow
 
 templates = Jinja2Templates(directory=str(config.TEMPLATES_DIR))
 
@@ -85,6 +85,9 @@ templates.env.globals.update(
     MATERIAL_GROUPS=catalogue.MATERIAL_GROUPS, UNIT_LEVELS=catalogue.UNIT_LEVELS,
     STRUCTURES=catalogue.STRUCTURES, catalogue=catalogue, EXPIRY_WINDOW=config.EXPIRY_WINDOW_DAYS,
     today=dt.date.today, VERDICT_LABEL_ZH=ai_review.VERDICT_LABEL_ZH,
+    CERT_SHORT_ZH=catalogue.CERT_SHORT_ZH, CHG_KIND=changes.KIND_LABEL, CHG_KIND_ZH=changes.KIND_LABEL_ZH,
+    CHG_STATUS=changes.STATUS_LABEL, chg_title=changes.title_pair, chg_desc=changes.description_pair,
+    outdated_zh=changes.outdated_reason_zh,
 )
 i18n.install(templates.env)
 
@@ -100,12 +103,27 @@ templates.env.globals.update(KB_KINDS={"regulation": ("Regulation", "法规"), "
                              kb_href=_kb_href)
 
 
+def back_url(request: Request) -> str:
+    """The same-site page the user came from (Referer), for "Back to the previous page" buttons.
+    Empty when unknown, cross-site, or the page itself (e.g. after a language switch)."""
+    from urllib.parse import urlsplit
+    ref = request.headers.get("referer") or ""
+    if not ref:
+        return ""
+    r = urlsplit(ref)
+    if r.netloc and r.netloc != request.url.netloc:
+        return ""
+    if r.path == request.url.path or r.path.startswith("/lang/") or r.path == "/login":
+        return ""
+    return r.path + (f"?{r.query}" if r.query else "") + (f"#{r.fragment}" if r.fragment else "")
+
+
 def base_context(request: Request, session: Session, active: str, **extra) -> dict:
     from . import auth
     from .db import ChangeEvent, Submission
     user = auth.current_user(request, session)
     is_expert = bool(user and user.is_expert)
-    ctx = {"request": request, "active": active, "user": user, "is_expert": is_expert}
+    ctx = {"request": request, "active": active, "user": user, "is_expert": is_expert, "back_url": back_url(request)}
     if user:
         projects = auth.visible_projects(session, user).all()
         pids = [p.id for p in projects]

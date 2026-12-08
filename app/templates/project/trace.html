@@ -41,7 +41,7 @@
     <table class="data">
         <thead><tr><th>{{ t('Change', '变更') }}</th><th>{{ t('What', '内容') }}</th><th>{{ t('Status', '状态') }}</th><th class="num">{{ t('Raised', '提出时间') }}</th></tr></thead>
         <tbody>{% for ev in related %}
-        <tr data-href="/changes/{{ ev.id }}" class="row-link"><td><span class="chip-id">{{ ev.code }}</span></td><td>{{ ev.title }}</td>
+        <tr data-href="/changes/{{ ev.id }}" class="row-link"><td><span class="chip-id">{{ ev.code }}</span></td><td>{% set ct = chg_title(ev) %}{{ t(ct[0], ct[1]) }}</td>
             <td><span class="badge {{ {'open': 'badge-warn', 'applied': 'badge-ok', 'dismissed': 'badge-muted'}[ev.status] }}">{{ t(ev.status, CHANGE_STATUS_ZH.get(ev.status)) }}</span></td>
             <td class="num xs">{{ ev.created_at | date }}</td></tr>{% endfor %}</tbody>
     </table>

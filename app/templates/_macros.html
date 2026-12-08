@@ -20,7 +20,7 @@
 
 {% macro stack(prog) -%}
 {% set total = prog.total or 1 %}
-<div class="bar-stack" title="{% for k, n in prog.counts.items() %}{{ STATUS_LABEL[k] }}: {{ n }}{{ ' · ' if not loop.last }}{% endfor %}">
+<div class="bar-stack" title="{% for k, n in prog.counts.items() %}{{ tt(STATUS_LABEL[k], STATUS_ZH[k]) }}: {{ n }}{{ ' · ' if not loop.last }}{% endfor %}">
     {% for k in ['approved', 'na', 'ai_reviewed', 'submitted', 'rejected'] %}
     {% if prog.counts.get(k) %}<span class="seg-{{ k }}" style="width: {{ (100 * prog.counts[k] / total) | round(2) }}%"></span>{% endif %}
     {% endfor %}

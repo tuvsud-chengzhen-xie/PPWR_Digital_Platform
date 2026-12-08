@@ -245,7 +245,7 @@
             <li><span class="file-ico">{{ (e.filename or 'DOC').rsplit('.', 1)[-1][:4] | upper }}</span>
                 <span class="file-meta"><b><a href="/evidence/{{ e.id }}/download">{{ e.title }}</a></b>
                     <small><span class="chip-id">{{ e.code }}</span> · {{ EVIDENCE_TYPES.get(e.type_code, e.type_code) }}{{ ' · ' ~ e.file_no if e.file_no }}{{ ' · ' ~ e.issuer if e.issuer }} · {{ e.issued_date | day }} · {{ e.size | size }}</small></span>
-                {% if e.conformity and e.conformity.lower().startswith('non') %}<span class="badge badge-high">non-conform</span>{% endif %}
+                {% if e.conformity and e.conformity.lower().startswith('non') %}<span class="badge badge-high">{{ t('non-conform', '不符合') }}</span>{% endif %}
                 {% if not locked %}<form method="post" action="/evidence/{{ e.id }}/delete" data-confirm="Remove {{ e.code }}?"><input type="hidden" name="back" value="/projects/{{ project.id }}/items/{{ s.id }}"><button class="linkbtn danger xs">{{ t('remove', '删除') }}</button></form>{% endif %}
             </li>
             {% endfor %}
@@ -268,7 +268,7 @@
                 <label class="field"><span class="field-label">{{ t('Document / report no.', '文件 / 报告编号') }}</span><input name="file_no"></label>
                 <label class="field"><span class="field-label">{{ t('Issued by', '签发方') }}</span><input name="issuer"></label>
                 <label class="field"><span class="field-label">{{ t('Issue date', '签发日期') }}</span><input type="date" name="issued_date"></label>
-                <label class="field"><span class="field-label">{{ t('Conformity', '符合性') }}</span><select name="conformity"><option>Conform</option><option>Non-conform</option><option>Not stated</option></select></label>
+                <label class="field"><span class="field-label">{{ t('Conformity', '符合性') }}</span><select name="conformity"><option value="Conform">{{ tt('Conform', '符合') }}</option><option value="Non-conform">{{ tt('Non-conform', '不符合') }}</option><option value="Not stated">{{ tt('Not stated', '未说明') }}</option></select></label>
             </div>
             <button class="btn btn-sm">{{ t('Upload to the vault', '上传至证据库') }}</button>
             <span class="xs muted">{{ t('The AI checks whether the file looks like this item and warns if not.', 'AI 会检查文件是否与本项相符，不符时提醒。') }}</span>

@@ -40,7 +40,7 @@
 
 <section class="card" id="open-evidence">
     <div class="card-head">
-        <h2 class="card-title">{{ t('Open evidence, by legal priority', '待完成证据（按法律优先级）') }} <span class="hint">{{ rows | length }} {{ t('shown', '项显示') }}</span></h2>
+        <h2 class="card-title">{{ t('Open evidence, by legal priority', '待完成证据（按法律优先级）') }} <span class="hint">{{ t((rows | length) ~ ' shown', '显示 ' ~ (rows | length) ~ ' 项') }}</span></h2>
         <div class="filterbar">
             <a class="pill {{ 'is-active' if not level }}" href="?#open-evidence">{{ t('All', '全部') }} <span class="pill-n">{{ report.counts.mandatory_now + report.counts.mandatory_from + report.counts.supporting + report.counts.practice }}</span></a>
             {% for code in ['mandatory_now', 'mandatory_from', 'supporting', 'practice'] %}
@@ -64,8 +64,20 @@
         {% else %}<tr><td colspan="7"><div class="empty-state"><b>{{ t('Nothing open at this level.', '该级别无待办。') }}</b></div></td></tr>{% endfor %}
         </tbody>
     </table></div>
-    <p class="xs muted">{{ t('Counted here: open items the client has to collect, per packaging unit. Not counted: items not required for this packaging (N/A), items assembled by the platform (BOM, evidence register, cross-references, N/A rationale)',
-        '此处统计：客户需收集的未完成条目（按包装单元）。不计入：本包装不适用（N/A）的条目、由平台自动生成的条目（BOM、证据登记表、交叉引用、N/A 理由）') }}{% if report.excluded %}{{ t(', and ' ~ report.excluded ~ ' optional item(s) left out of the final TD', '，以及 ' ~ report.excluded ~ ' 项未纳入最终技术文档的可选条目') }}{% endif %}. {{ t('The project header splits all open items into “in review” and “to collect” and also counts the platform items, so its figures can differ by those items.', '项目页眉将全部未完成条目分为“审核中”和“待收集”，并包含平台条目，因此数字可能相差这些条目。') }}</p>
+    {% set rc = report.recon %}
+    {% set all_open = rc.pending + rc.rejected + rc.review %}
+    <div class="recon">
+        <b class="small">{{ t('How these numbers relate to the project header', '本列表数字与项目页眉数字的对应关系') }}</b>
+        <ul class="small">
+            <li>{{ t('“All” ' ~ all_open ~ ' = ' ~ rc.pending ~ ' to collect + ' ~ rc.rejected ~ ' rework + ' ~ rc.review ~ ' in review',
+                    '“全部” ' ~ all_open ~ ' 项 = 待收集 ' ~ rc.pending ~ ' + 返工 ' ~ rc.rejected ~ ' + 审核中 ' ~ rc.review) }}
+                <span class="muted">— {{ t('every open item the client has to provide evidence for, whatever its review stage', '客户需提供证据的全部未完成条目，不论审核阶段') }}</span></li>
+            <li>{{ t('Header “to collect” ' ~ rc.hdr_pending ~ ' = ' ~ rc.pending ~ ' to collect in this list', '页眉“待收集” ' ~ rc.hdr_pending ~ ' 项 = 本列表中待收集 ' ~ rc.pending) }}{% if rc.hdr_platform %}{{ t(' + ' ~ rc.hdr_platform ~ ' assembled by the platform (BOM, evidence register, cross-references, N/A rationale)', ' + 平台自动生成 ' ~ rc.hdr_platform ~ '（BOM、证据登记表、交叉引用、N/A 理由）') }}{% endif %}{% if rc.hdr_not_required %}{{ t(' + ' ~ rc.hdr_not_required ~ ' not required for this packaging', ' + 本包装不适用 ' ~ rc.hdr_not_required) }}{% endif %}
+                <span class="muted">— {{ t('the header counts only items nobody has submitted yet, but across every item of the project', '页眉只统计尚未提交的条目，但覆盖项目的全部条目') }}</span></li>
+        </ul>
+        <p class="xs muted">{{ t('So the header “to collect” and the “All” total measure different things: “All” adds the items in review and in rework; the header adds the platform items and the items not required for this packaging, which need no evidence from the client.',
+            '因此页眉“待收集”与“全部”统计口径不同：“全部”额外包含审核中和返工的条目；页眉额外包含平台条目和本包装不适用的条目，这些条目无需客户提供证据。') }}{% if report.excluded %} {{ t(report.excluded ~ ' optional item(s) left out of the final TD are counted in neither.', report.excluded ~ ' 项未纳入最终技术文档的可选条目两处均不计入。') }}{% endif %}</p>
+    </div>
     <p class="xs muted">{{ t('Legal status combines the item’s legal level (seeds/guidance) with the applicability matrix and the article’s application date for this project. “Recommended” and “good practice” items help prove compliance but are not legal requirements.',
         '法律地位由条目的法律级别、适用性矩阵及该条款对本项目的适用日期共同决定。“建议”和“良好实践”有助于证明符合，但并非法定要求。') }}</p>
 </section>

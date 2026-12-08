@@ -114,3 +114,37 @@ def test_downloads(client, session):
     assert client.get(f"/evidence/{e.id}/download").status_code == 200
     d = p.documents[0]
     assert client.get(f"/documents/{d.id}/download").status_code == 200
+
+
+def test_guide_reconciles_its_totals_with_the_project_header(session):
+    from app import guidance, workflow
+    for p in session.query(Project):
+        rep = guidance.project_gaps(p)
+        rc, prog = rep["recon"], workflow.progress(p.submissions)
+        assert rc["pending"] + rc["rejected"] + rc["review"] == len(rep["rows"])
+        assert rc["hdr_pending"] == prog["pending"], p.code
+
+
+def test_back_button_returns_to_the_referring_page(client, session):
+    login(client, "expert")
+    p = session.query(Project).filter_by(code="PRJ-2026-001").one()
+    came_from = f"/projects/{p.id}/items/{p.submissions[0].id}"
+    r = client.get("/kb-source/missing-folder/missing.pdf?page=3",
+                   headers={"referer": f"http://testserver{came_from}"})
+    assert r.status_code == 404 and f'href="{came_from}" data-go-back' in r.text
+    r = client.get("/projects/999999", headers={"referer": "http://testserver/review?project=1"})
+    assert 'href="/review?project=1" data-go-back' in r.text
+    r = client.get("/projects/999999", headers={"referer": "https://elsewhere.example/x"})
+    assert 'href="/" data-go-back' in r.text
+
+
+def test_dashboard_and_change_pages_are_bilingual(client, session):
+    login(client, "expert")
+    client.get("/lang/bi")
+    assert "待办事项" in client.get("/").text and "供应链监控" in client.get("/").text
+    from app.db import ChangeEvent
+    ev = session.query(ChangeEvent).filter_by(kind="certificate_expiry").first()
+    body = client.get(f"/changes/{ev.id}").text
+    assert "影响报告" in body and "证书" in body
+    client.get("/lang/en")
+    assert "待办事项" not in client.get("/").text

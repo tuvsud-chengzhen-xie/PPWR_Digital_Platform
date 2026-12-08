@@ -32,7 +32,8 @@
             <td class="xs mono">{{ e.file_no or '—' }}</td>
             <td class="xs">{{ e.issuer or '—' }}</td>
             <td class="num xs">{{ e.issued_date | day }}{% if e.id in stale %}<br><span class="badge badge-warn">&gt; 24 {{ t('months', '个月') }}</span>{% endif %}</td>
-            <td>{% if e.conformity and e.conformity.lower().startswith('non') %}<span class="badge badge-high">{{ e.conformity }}</span>{% else %}<span class="badge badge-ok">{{ e.conformity or t('Conform', '符合') }}</span>{% endif %}</td>
+            {% set CONF_ZH = {'Conform': '符合', 'Non-conform': '不符合', 'Not stated': '未说明'} %}
+            <td>{% if e.conformity and e.conformity.lower().startswith('non') %}<span class="badge badge-high">{{ t(e.conformity, CONF_ZH.get(e.conformity)) }}</span>{% else %}<span class="badge badge-ok">{{ t(e.conformity or 'Conform', CONF_ZH.get(e.conformity or 'Conform')) }}</span>{% endif %}</td>
             <td class="num xs">{{ e.size | size }}</td>
         </tr>
         {% else %}

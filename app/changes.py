@@ -19,6 +19,64 @@ from .db import (Certificate, ChangeEvent, Component, Document, Project, Submiss
 
 KIND_LABEL = {"certificate_update": "Certificate updated", "material_change": "Material / formulation change",
               "certificate_expiry": "Certificate expiring", "supplier_change": "Supplier change"}
+KIND_LABEL_ZH = {"certificate_update": "证书已更新", "material_change": "材料 / 配方变更",
+                 "certificate_expiry": "证书即将到期", "supplier_change": "供应商变更"}
+STATUS_LABEL = {"open": ("open", "待处理"), "applied": ("applied", "已处理"), "dismissed": ("dismissed", "已忽略")}
+# Chinese for the demo-seed change, whose English text is fixed in seed.py
+_SEED_ZH = {
+    "Resin swap on laminate film M-114 (PE sealant layer)": (
+        "层压膜 M-114 树脂更换（PE 热封层）",
+        "FlexiFilm 通知：自 2026 年第四季度起，M-114 的 PE 热封层树脂牌号变更（供应商变更通知 FF-CN-2026-17）。"
+        "所有使用 M-114 的包装均需提供新的重金属 / PFAS 证据，并重新核查可回收性。"),
+}
+
+
+def _expiry_en_zh(days: int) -> tuple[str, str]:
+    if days < 0:
+        return f"expired {-days} day{'s' if days != -1 else ''} ago", f"已过期 {-days} 天"
+    if days == 0:
+        return "expires today", "今天到期"
+    return f"expires in {days} day{'s' if days != 1 else ''}", f"将于 {days} 天后到期"
+
+
+def title_pair(ev: ChangeEvent) -> tuple[str, str]:
+    """(English, Chinese) title. Expiry titles are recomputed from today's date so an event raised
+    weeks ago does not keep saying "expires in 29 days" after the certificate has expired."""
+    cert, m = ev.certificate, ev.supplier_material
+    if ev.kind == "certificate_expiry" and cert is not None and cert.expires:
+        en_when, zh_when = _expiry_en_zh((cert.expires - dt.date.today()).days)
+        short, short_zh = catalogue.CERT_SHORT.get(cert.doc_type, ""), catalogue.CERT_SHORT_ZH.get(cert.doc_type, "")
+        return (f"{short} certificate {cert.number or ''} {en_when}".replace("  ", " "),
+                f"{short_zh}证书 {cert.number or ''} {zh_when}".replace("  ", " "))
+    if ev.kind == "certificate_update" and cert is not None and m is not None \
+            and ev.title.startswith("New ") and " certificate " in ev.title:
+        return ev.title, f"{catalogue.CERT_SHORT_ZH.get(cert.doc_type, '')}新证书 {cert.number}（{m.name}）"
+    return ev.title, _SEED_ZH.get(ev.title, ("", ""))[0]
+
+
+def description_pair(ev: ChangeEvent) -> tuple[str, str]:
+    en, cert, m = ev.description or "", ev.certificate, ev.supplier_material
+    if not en:
+        return "", ""
+    if ev.kind == "certificate_expiry" and cert is not None and m is not None and cert.expires:
+        return en, (f"{m.supplier.name} — {m.name}（{m.trace_code}）。请向供应商索取更新的报告；"
+                    f"下列条目所依据的证据将于 {cert.expires:%Y-%m-%d} 失效。")
+    if ev.kind == "certificate_update" and cert is not None and m is not None and " provided " in en:
+        zh = f"{m.supplier.name} 提供了 {cert.number}" + (f"（结果 {cert.value}）" if cert.value else "")
+        if ", replacing " in en:
+            zh += "，替代 " + en.split(", replacing ", 1)[1].split(". Items", 1)[0]
+        return en, zh + "。依赖该证书的条目应重新核查。"
+    return en, _SEED_ZH.get(ev.title, ("", ""))[1]
+
+
+def outdated_reason_zh(reason: str) -> str:
+    """Chinese for Document.outdated_reason ("Update required — CHG-0001: <change title>")."""
+    if not reason or not reason.startswith("Update required"):
+        return ""
+    rest = reason.split("—", 1)[1].strip() if "—" in reason else ""
+    code, _, title = rest.partition(": ")
+    zh_title = _SEED_ZH.get(title, ("",))[0]
+    return f"需要更新——{code}：{zh_title or title}" if code else "需要更新"
 
 
 def affected_items(doc_types: list[str], kind: str) -> list[str]:

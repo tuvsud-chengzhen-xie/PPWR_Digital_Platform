@@ -2,31 +2,34 @@
 {% from "_macros.html" import status with context %}
 {% block title %}{{ ev.code }}{% endblock %}
 {% block page %}
+{% set ct = chg_title(ev) %}{% set cd = chg_desc(ev) %}
+{% set DOC_STATUS = {'draft': ('draft', '草稿'), 'issued': ('issued', '已签发'), 'outdated': ('update required', '需要更新')} %}
 <main class="page is-2col">
-    <nav class="breadcrumb"><a href="/changes">Change impact</a><span class="breadcrumb-sep">›</span><strong>{{ ev.code }}</strong></nav>
+    <nav class="breadcrumb"><a href="/changes">{{ t('Change impact', '变更影响') }}</a><span class="breadcrumb-sep">›</span><strong>{{ ev.code }}</strong></nav>
     <div class="page-head">
-        <div><span class="eyebrow">{{ KIND[ev.kind] }} · raised by {{ ev.created_by }} · {{ ev.created_at | date }}</span>
-            <h1>{{ ev.title }}</h1></div>
-        <span class="badge {{ {'open': 'badge-warn', 'applied': 'badge-ok', 'dismissed': 'badge-muted'}[ev.status] }}" style="font-size:12px">{{ ev.status }}</span>
+        <div><span class="eyebrow">{{ t(CHG_KIND[ev.kind], CHG_KIND_ZH.get(ev.kind)) }} · {{ t('raised by', '提出人') }} {{ ev.created_by }} · {{ ev.created_at | date }}</span>
+            <h1>{{ t(ct[0], ct[1]) }}</h1></div>
+        <span class="badge {{ {'open': 'badge-warn', 'applied': 'badge-ok', 'dismissed': 'badge-muted'}[ev.status] }}" style="font-size:12px">{{ t(*CHG_STATUS[ev.status]) }}</span>
     </div>
-    {% if ev.description %}<p class="page-purpose" style="margin-top:-10px">{{ ev.description }}</p>{% endif %}
+    {% if cd[0] %}<p class="page-purpose" style="margin-top:-10px">{{ tb(cd[0], cd[1]) }}</p>{% endif %}
 
     <div class="ripple" style="margin-bottom: var(--space-4)">
-        {% set steps = [('1 change', ev.impact.get('material') or impact.material, false),
-                        (impact.components | length ~ ' component' ~ ('s' if impact.components | length != 1 else ''), 're-specified', false),
-                        (impact.units | length ~ ' packaging unit' ~ ('s' if impact.units | length != 1 else ''), (impact.skus | length) ~ ' SKUs', false),
-                        (impact.submissions | length ~ ' items', 'to re-review', impact.submissions | length > 0),
-                        (impact.documents | length ~ ' documents', 'TD / DoC to update', impact.documents | length > 0)] %}
-        {% for n, l, hot in steps %}
-        <div class="ripple-step {{ 'is-hot' if hot }}" style="--i: {{ loop.index0 }}"><div class="n">{{ n.split(' ')[0] }}</div>
-            <div class="l">{{ n.split(' ', 1)[1] }}</div><div class="xs muted">{{ l }}</div></div>
+        {% set n_c, n_u, n_s, n_d = impact.components | length, impact.units | length, impact.submissions | length, impact.documents | length %}
+        {% set steps = [('1', t('change', '项变更'), ev.impact.get('material') or impact.material, false),
+                        (n_c, t('component' ~ ('s' if n_c != 1 else ''), '个组件'), tt('re-specified', '需重新确认'), false),
+                        (n_u, t('packaging unit' ~ ('s' if n_u != 1 else ''), '个包装单元'), (impact.skus | length) ~ ' SKUs', false),
+                        (n_s, t('items', '个条目'), tt('to re-review', '需重新审核'), n_s > 0),
+                        (n_d, t('documents', '份文件'), tt('TD / DoC to update', 'TD / DoC 需更新'), n_d > 0)] %}
+        {% for n, name, l, hot in steps %}
+        <div class="ripple-step {{ 'is-hot' if hot }}" style="--i: {{ loop.index0 }}"><div class="n">{{ n }}</div>
+            <div class="l">{{ name }}</div><div class="xs muted">{{ l }}</div></div>
         {% endfor %}
     </div>
 
     <div class="layout-2col">
         <div class="layout-main">
             <section class="card">
-                <h2 class="card-title">Impact report</h2>
+                <h2 class="card-title">{{ t('Impact report', '影响报告') }}</h2>
 <div class="impact-tree"><span class="dim">impact-report — {{ ev.code }}{{ ' — applied ' ~ (ev.applied_at | date) if ev.applied_at }}</span>
 <span class="hl">Δ {{ impact.material }}</span> — {{ impact.supplier }}
 {% for p in impact.projects %}├─ project {{ p.code }}  {{ p.title }}  (scenario {{ p.scenario }})
@@ -37,51 +40,53 @@
 ├─ TD updates due      : {{ impact.get('td_due', 0) }}
 └─ DoC re-issue due    : {{ impact.get('doc_due', 0) }}{% if ev.status == 'applied' %}
 <span class="ok">✓ applied by {{ ev.applied_by }} — {{ ev.impact.get('reopened', 0) }} items re-opened, {{ ev.impact.get('flagged', 0) }} documents flagged</span>{% endif %}</div>
+                {% if lang != 'en' %}<p class="xs muted" style="margin:8px 0 0" lang="zh">影响报告：受影响组件 {{ impact.components | length }} 个 · 涉及 SKU {{ impact.skus | length }} 个 · 需重新审核条目 {{ impact.submissions | length }} 个 · 需更新 TD {{ impact.get('td_due', 0) }} 份 · 需重新签发 DoC {{ impact.get('doc_due', 0) }} 份{% if ev.status == 'applied' %}；已由 {{ ev.applied_by }} 处理——重新打开 {{ ev.impact.get('reopened', 0) }} 个条目，标记 {{ ev.impact.get('flagged', 0) }} 份文件{% endif %}。</p>{% endif %}
             </section>
 
             <section class="card">
-                <h2 class="card-title">Items affected <span class="hint">{{ subs | length }}</span></h2>
+                <h2 class="card-title">{{ t('Items affected', '受影响的条目') }} <span class="hint">{{ subs | length }}</span></h2>
                 {% if subs %}
+                <div class="table-wrap">
                 <table class="data scan">
                     <colgroup><col style="width:120px"><col style="width:80px"><col><col style="width:100px"><col style="width:170px"></colgroup>
-                    <thead><tr><th>Project</th><th>Item</th><th>Requirement</th><th>Unit</th><th>Status now</th></tr></thead>
+                    <thead><tr><th>{{ t('Project', '项目') }}</th><th>{{ t('Item', '条目') }}</th><th>{{ t('Requirement', '要求') }}</th><th>{{ t('Unit', '单元') }}</th><th>{{ t('Status now', '当前状态') }}</th></tr></thead>
                     <tbody>{% for s in subs %}
                     <tr data-href="/projects/{{ s.project_id }}/items/{{ s.id }}" class="row-link"><td><span class="chip-id">{{ s.project.code }}</span></td><td><span class="chip-id">{{ s.item_id }}</span></td>
-                        <td>{{ catalogue.item(s.item_id).name }}</td><td>{{ s.unit.code if s.unit else 'project' }}</td><td>{{ status(s.status) }}</td></tr>
+                        <td>{{ tf(catalogue.item(s.item_id), 'name') }}</td><td>{{ s.unit.code if s.unit else t('project', '项目') }}</td><td>{{ status(s.status) }}</td></tr>
                     {% endfor %}</tbody>
                 </table>
-                {% else %}<div class="empty-state"><b>No collected items depend on this yet.</b>The material is not used in an applicable item.</div>{% endif %}
+                </div>
+                {% else %}<div class="empty-state"><b>{{ t('No collected items depend on this yet.', '目前没有已收集的条目依赖于此。') }}</b>{{ tb('The material is not used in an applicable item.', '该材料未用于任何适用条目。') }}</div>{% endif %}
             </section>
         </div>
         <aside class="layout-rail">
             <div class="rail-card">
-                <header class="rail-card-head"><span class="rail-card-eyebrow">Decision</span></header>
+                <header class="rail-card-head"><span class="rail-card-eyebrow">{{ t('Decision', '决定') }}</span></header>
                 {% if ev.status == 'open' %}
-                <p class="small" style="margin-top:0">Applying re-opens <b>{{ impact.submissions | length }}</b> item(s) — their data stays, the AI pre-review
-                    re-runs against the new supplier data, and the expert confirms again. <b>{{ impact.documents | length }}</b> document(s) are
-                    marked “update required”.</p>
-                <form method="post" action="/changes/{{ ev.id }}/apply" data-confirm="Apply {{ ev.code }}? Affected items are re-opened for review.">
-                    <button class="btn btn-primary" style="width:100%;justify-content:center">Apply change</button></form>
+                <p class="small" style="margin-top:0">{{ tb('Applying re-opens ' ~ (impact.submissions | length) ~ ' item(s) — their data stays, the AI pre-review re-runs against the new supplier data, and the expert confirms again. ' ~ (impact.documents | length) ~ ' document(s) are marked “update required”.',
+                    '处理后将重新打开 ' ~ (impact.submissions | length) ~ ' 个条目——数据保留，AI 初审依据新的供应商数据重新运行，并由专家再次确认。' ~ (impact.documents | length) ~ ' 份文件将被标记为“需要更新”。') }}</p>
+                <form method="post" action="/changes/{{ ev.id }}/apply" data-confirm="{{ tt('Apply ' ~ ev.code ~ '? Affected items are re-opened for review.', '处理 ' ~ ev.code ~ '？受影响的条目将重新打开供审核。') }}">
+                    <button class="btn btn-primary" style="width:100%;justify-content:center">{{ t('Apply change', '处理变更') }}</button></form>
                 {% if is_expert %}
                 <form method="post" action="/changes/{{ ev.id }}/dismiss" style="margin-top:8px">
-                    <input class="input" name="reason" placeholder="Reason to dismiss (no conformity impact)">
-                    <button class="btn btn-ghost btn-sm" style="margin-top:6px">Dismiss</button></form>
+                    <input class="input" name="reason" placeholder="{{ tt('Reason to dismiss (no conformity impact)', '忽略理由（对符合性无影响）') }}">
+                    <button class="btn btn-ghost btn-sm" style="margin-top:6px">{{ t('Dismiss', '忽略') }}</button></form>
                 {% endif %}
                 {% elif ev.status == 'applied' %}
-                <p class="small" style="margin:0">Applied by {{ ev.applied_by }} · {{ ev.applied_at | date }}.</p>
-                {% else %}<p class="small muted" style="margin:0">Dismissed.</p>{% endif %}
+                <p class="small" style="margin:0">{{ t('Applied by', '处理人') }} {{ ev.applied_by }} · {{ ev.applied_at | date }}.</p>
+                {% else %}<p class="small muted" style="margin:0">{{ t('Dismissed.', '已忽略。') }}</p>{% endif %}
             </div>
             <div class="rail-card">
-                <header class="rail-card-head"><span class="rail-card-eyebrow">Documents</span></header>
+                <header class="rail-card-head"><span class="rail-card-eyebrow">{{ t('Documents', '文件') }}</span></header>
                 {% for d in docs %}
                 <a class="small" style="display:block;margin-bottom:6px" href="/projects/{{ d.project_id }}/documents"><span class="mono">{{ d.number }}</span> v{{ d.version }}
-                    <span class="badge {{ {'draft': 'badge-muted', 'issued': 'badge-ok', 'outdated': 'badge-high'}.get(d.status, 'badge-muted') }}">{{ d.status }}</span></a>
-                {% else %}<p class="small muted" style="margin:0">No generated documents are affected.</p>{% endfor %}
+                    <span class="badge {{ {'draft': 'badge-muted', 'issued': 'badge-ok', 'outdated': 'badge-high'}.get(d.status, 'badge-muted') }}">{{ t(*DOC_STATUS.get(d.status, (d.status, ''))) }}</span></a>
+                {% else %}<p class="small muted" style="margin:0">{{ t('No generated documents are affected.', '没有已生成的文件受影响。') }}</p>{% endfor %}
             </div>
             <div class="rail-card">
-                <header class="rail-card-head"><span class="rail-card-eyebrow">Source</span></header>
+                <header class="rail-card-head"><span class="rail-card-eyebrow">{{ t('Source', '来源') }}</span></header>
                 {% if ev.supplier_material %}<a class="small" href="/suppliers/{{ ev.supplier_material.supplier_id }}#m{{ ev.supplier_material_id }}">{{ ev.supplier_material.supplier.name }} · {{ ev.supplier_material.code }}</a>{% endif %}
-                {% if ev.certificate %}<p class="xs muted" style="margin:4px 0 0">Certificate {{ ev.certificate.number }} · {{ ev.certificate.value }} · until {{ ev.certificate.expires | day }}</p>{% endif %}
+                {% if ev.certificate %}<p class="xs muted" style="margin:4px 0 0">{{ t('Certificate', '证书') }} {{ ev.certificate.number }} · {{ ev.certificate.value }} · {{ t('until', '有效期至') }} {{ ev.certificate.expires | day }}</p>{% endif %}
             </div>
         </aside>
     </div>

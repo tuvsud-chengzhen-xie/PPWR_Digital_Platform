@@ -83,7 +83,7 @@
 <section class="card" id="bom">
     <div class="card-head">
         <h2 class="card-title">BOM · {{ current.code }} {{ current.name }} <span class="hint">TD §3 · {{ t('components, materials and their supplier source', '组件、材料及其供应商来源') }}</span></h2>
-        {% if project.units | length > 1 %}<div class="filterbar" title="{{ tt('Switch unit — same as clicking the unit in the register above', '切换单元——与点击上方登记表中的单元相同') }}">{% for u in project.units %}<a class="pill {{ 'is-active' if u.id == current.id }}" href="?unit={{ u.id }}#bom">{{ u.code }}</a>{% endfor %}</div>{% endif %}
+        {% if project.units | length > 1 %}<div class="unit-switch"><span class="xs muted">{{ t('Show the BOM of', '查看以下单元的 BOM') }}:</span><div class="filterbar" title="{{ tt('Switch unit — same as clicking the unit in the register above', '切换单元——与点击上方登记表中的单元相同') }}">{% for u in project.units %}<a class="pill {{ 'is-active' if u.id == current.id }}" href="?unit={{ u.id }}#bom">{{ u.code }}</a>{% endfor %}</div></div>{% endif %}
     </div>
     <div class="table-wrap">
     <table class="data scan">

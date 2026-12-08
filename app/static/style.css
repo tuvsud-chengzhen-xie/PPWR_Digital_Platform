@@ -616,3 +616,22 @@ textarea.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-siz
     .ai-rule { grid-template-columns: 1fr; }
     .ai-rule-arrow { transform: rotate(90deg); justify-self: center; }
 }
+
+/* ==========================================================================
+   Bilingual text must never be clipped (iteration feedback #10):
+   table headers stack English over Chinese, scan-table cells wrap instead of
+   ending in "…", KPI values and to-do lines wrap.
+   ========================================================================== */
+table.data th .zh { display: block; margin-left: 0; text-transform: none; letter-spacing: 0; font-size: .95em; }
+table.scan th { white-space: normal; vertical-align: bottom; }
+html[data-lang="bi"] table.scan td { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+html[data-lang="bi"] table.scan td .chip-id, html[data-lang="bi"] table.scan td .badge { white-space: nowrap; }
+html[data-lang="bi"] .todo-sub { white-space: normal; max-width: none; }
+.kpi-value { white-space: normal; overflow: visible; text-overflow: clip; }
+.kpi-value .zh { font-size: 14px; font-weight: var(--font-weight-semibold); letter-spacing: 0; }
+.td-section-name { min-width: 0; overflow-wrap: break-word; }
+.unit-switch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.recon { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--tuv-blue-50, #eef5fc); border: 1px solid var(--tuv-blue-100, #d6e6f7); }
+.recon ul { margin: 6px 0; padding-left: 18px; }
+.recon li { margin-bottom: 4px; }
+.recon p { margin: 0; }

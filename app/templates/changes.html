@@ -1,35 +1,37 @@
 {% extends "base.html" %}
-{% block title %}Change impact{% endblock %}
+{% block title %}{{ tt('Change impact', '变更影响') }}{% endblock %}
 {% block page %}
 <main class="page">
     <div class="page-head">
-        <div><span class="eyebrow">One change anywhere — traceable everywhere</span><h1>Change impact</h1></div>
-        <a class="btn" href="/suppliers">Report a change from the supplier library</a>
+        <div><span class="eyebrow">{{ t('One change anywhere — traceable everywhere', '任何一处变更——处处可追溯') }}</span><h1>{{ t('Change impact', '变更影响') }}</h1></div>
+        <a class="btn" href="/suppliers">{{ t('Report a change from the supplier library', '从供应商库报告变更') }}</a>
     </div>
-    <p class="page-purpose">Certificate renewals, expiring reports and material changes are walked down the chain —
-        supplier material → components → packaging units → projects → items → TD &amp; DoC — before anything moves.
-        Applying a change re-opens the affected items for review and flags issued documents “update required”.</p>
+    <p class="page-purpose">{{ tb('Certificate renewals, expiring reports and material changes are walked down the chain — supplier material → components → packaging units → projects → items → TD & DoC — before anything moves. Applying a change re-opens the affected items for review and flags issued documents “update required”.',
+        '证书更新、即将到期的报告和材料变更会先沿链条逐级追溯——供应商材料 → 组件 → 包装单元 → 项目 → 条目 → TD 与 DoC——然后才做任何改动。处理变更会重新打开受影响的条目供审核，并将已签发文件标记为“需要更新”。') }}</p>
     <section class="card">
+        <div class="table-wrap">
         <table class="data scan">
             <colgroup><col style="width:100px"><col><col style="width:170px"><col style="width:90px"><col style="width:90px"><col style="width:90px"><col style="width:100px"><col style="width:120px"></colgroup>
-            <thead><tr><th>Change</th><th>What</th><th>Kind</th><th class="num">Comp.</th><th class="num">Items</th><th class="num">Docs</th><th>Status</th><th class="num">Raised</th></tr></thead>
+            <thead><tr><th>{{ t('Change', '变更') }}</th><th>{{ t('What', '内容') }}</th><th>{{ t('Kind', '类型') }}</th><th class="num">{{ t('Comp.', '组件') }}</th><th class="num">{{ t('Items', '条目') }}</th><th class="num">{{ t('Docs', '文件') }}</th><th>{{ t('Status', '状态') }}</th><th class="num">{{ t('Raised', '提出时间') }}</th></tr></thead>
             <tbody>
             {% for ev in events %}
+            {% set ct = chg_title(ev) %}
             <tr data-href="/changes/{{ ev.id }}" class="row-link">
                 <td><span class="chip-id">{{ ev.code }}</span></td>
-                <td><b>{{ ev.title }}</b><br><span class="xs muted">{{ ev.impact.get('supplier', '') }} · {{ ev.impact.get('material', '') }}{% if is_expert %} · {{ ev.client.name }}{% endif %}</span></td>
-                <td class="xs">{{ KIND[ev.kind] }}</td>
+                <td><b>{{ t(ct[0], ct[1]) }}</b><br><span class="xs muted">{{ ev.impact.get('supplier', '') }} · {{ ev.impact.get('material', '') }}{% if is_expert %} · {{ ev.client.name }}{% endif %}</span></td>
+                <td class="xs">{{ t(CHG_KIND[ev.kind], CHG_KIND_ZH.get(ev.kind)) }}</td>
                 <td class="num">{{ ev.impact.get('components', []) | length }}</td>
                 <td class="num">{{ ev.impact.get('reopened', ev.impact.get('submissions', []) | length) }}</td>
                 <td class="num">{{ ev.impact.get('flagged', ev.impact.get('documents', []) | length) }}</td>
-                <td><span class="badge {{ {'open': 'badge-warn', 'applied': 'badge-ok', 'dismissed': 'badge-muted'}[ev.status] }}">{{ ev.status }}</span></td>
+                <td><span class="badge {{ {'open': 'badge-warn', 'applied': 'badge-ok', 'dismissed': 'badge-muted'}[ev.status] }}">{{ t(*CHG_STATUS[ev.status]) }}</span></td>
                 <td class="num xs">{{ ev.created_at | date }}</td>
             </tr>
             {% else %}
-            <tr><td colspan="8"><div class="empty-state"><b>No changes recorded.</b>They appear when a certificate is renewed, expires, or a material change is reported.</div></td></tr>
+            <tr><td colspan="8"><div class="empty-state"><b>{{ t('No changes recorded.', '暂无变更记录。') }}</b>{{ tb('They appear when a certificate is renewed, expires, or a material change is reported.', '证书更新、到期或报告材料变更时会显示在此处。') }}</div></td></tr>
             {% endfor %}
             </tbody>
         </table>
+        </div>
     </section>
 </main>
 {% endblock %}

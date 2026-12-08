@@ -4,7 +4,7 @@
 {% set outdated = current | selectattr('status', 'equalto', 'outdated') | list %}
 {% if outdated %}
 <div class="banner banner-error"><b>{{ t('Update required.', '需要更新。') }}</b>&nbsp;{{ outdated | length }} {{ t('issued document(s) no longer reflect the evidence', '份已签发文件已与当前证据不一致') }} —
-    {{ outdated[0].outdated_reason }}. {{ t('Art 39(2): the DoC must be continuously updated.', 'Art 39(2)：DoC 必须持续更新。') }}</div>
+    {{ tt(outdated[0].outdated_reason, outdated_zh(outdated[0].outdated_reason)) }}. {{ t('Art 39(2): the DoC must be continuously updated.', 'Art 39(2)：DoC 必须持续更新。') }}</div>
 {% endif %}
 
 <section class="card">
@@ -38,7 +38,7 @@
         <tr>
             <td><span class="badge badge-outline">{{ t({'TD': 'TD', 'DOC': 'EU DoC', 'PACKAGE': 'Package'}[d.kind], {'TD': 'TD', 'DOC': 'EU DoC', 'PACKAGE': '文件包'}[d.kind]) }}</span></td>
             <td><b class="mono">{{ d.number }}</b>{% if d.unit %} <span class="xs muted">· {{ d.unit.code }}</span>{% endif %}
-                {% if d.status == 'outdated' %}<br><span class="xs" style="color:var(--error-600)">{{ d.outdated_reason }}</span>{% endif %}</td>
+                {% if d.status == 'outdated' %}<br><span class="xs" style="color:var(--error-600)">{{ tt(d.outdated_reason, outdated_zh(d.outdated_reason)) }}</span>{% endif %}</td>
             <td class="num">{{ d.version }}</td>
             <td><span class="badge {{ {'draft': 'badge-muted', 'issued': 'badge-ok', 'outdated': 'badge-high'}[d.status] }}">{{ t({'draft': 'Draft', 'issued': 'Issued', 'outdated': 'Update required'}[d.status], {'draft': '草稿', 'issued': '已签发', 'outdated': '需要更新'}[d.status]) }}</span></td>
             <td class="num">{{ (d.readiness * 100) | round | int }}%</td>
@@ -70,7 +70,7 @@
         {% for r in sc.sections %}
         <div style="display:grid;grid-template-columns:44px minmax(0,1fr) 150px;gap:8px;align-items:center;font-size:var(--font-size-sm)">
             <span class="chip-id" style="text-align:center">{{ r.section.no if r.section.no | length > 2 else '§' ~ r.section.no }}</span>
-            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="{{ r.section.name }}">{{ r.section.name }}</span>
+            <span class="td-section-name">{{ r.section.name }}</span>
             {% if r.total %}{{ progress_cell(r.pct) }}{% else %}<span class="xs muted">{{ t('generated', '自动生成') }}</span>{% endif %}
         </div>
         {% endfor %}

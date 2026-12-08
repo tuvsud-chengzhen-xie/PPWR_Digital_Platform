@@ -1,47 +1,47 @@
 {% extends "base.html" %}
 {% from "_macros.html" import stage, progress_cell, stack, legend with context %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}{{ tt('Dashboard', '仪表盘') }}{% endblock %}
 {% block page %}
 <main class="page">
     <div class="page-head">
         <div>
-            <span class="eyebrow">{{ 'All clients' if is_expert else user.client.name }}</span>
-            <h1>{{ 'PPWR service desk' if is_expert else 'Your PPWR compliance workspace' }}</h1>
+            <span class="eyebrow">{{ t('All clients', '全部客户') if is_expert else user.client.name }}</span>
+            <h1>{{ t('PPWR service desk', 'PPWR 服务台') if is_expert else t('Your PPWR compliance workspace', '您的 PPWR 合规工作区') }}</h1>
         </div>
         <div class="page-actions">
-            <a class="btn" href="/knowledge">PPWR key dates</a>
-            <a class="btn btn-primary" href="/projects/new">+ New TD / DoC project</a>
+            <a class="btn" href="/knowledge">{{ t('PPWR key dates', 'PPWR 关键日期') }}</a>
+            <a class="btn btn-primary" href="/projects/new">+ {{ t('New TD / DoC project', '新建 TD / DoC 项目') }}</a>
         </div>
     </div>
 
     <div class="kpi-strip">
         {% if is_expert %}
         <a class="kpi-tile is-headline" style="--i:0" href="/review">
-            <span class="kpi-label">Waiting for review</span>
+            <span class="kpi-label">{{ t('Waiting for review', '待审核') }}</span>
             <span class="kpi-value" data-tick="{{ kpis.awaiting }}">{{ kpis.awaiting }}</span>
-            <span class="kpi-sub">items across {{ kpis.projects }} project{{ 's' if kpis.projects != 1 }}</span>
+            <span class="kpi-sub">{{ t('items across ' ~ kpis.projects ~ ' project' ~ ('s' if kpis.projects != 1 else ''), '项，分布于 ' ~ kpis.projects ~ ' 个项目') }}</span>
         </a>
         {% else %}
         <a class="kpi-tile is-headline" style="--i:0" href="/projects">
-            <span class="kpi-label">Documentation readiness</span>
+            <span class="kpi-label">{{ t('Documentation readiness', '文件完成度') }}</span>
             <span class="kpi-value"><span data-tick="{{ kpis.readiness }}">{{ kpis.readiness }}</span><span class="unit">%</span></span>
-            <span class="kpi-sub">{{ '{:,}'.format(kpis.done) }} of {{ '{:,}'.format(kpis.total_items) }} items closed</span>
+            <span class="kpi-sub">{{ t('{:,} of {:,} items closed'.format(kpis.done, kpis.total_items), '{:,} / {:,} 项已关闭'.format(kpis.done, kpis.total_items)) }}</span>
         </a>
         {% endif %}
         <a class="kpi-tile" style="--i:1" href="{{ '/projects' if is_expert else '/review' }}">
-            <span class="kpi-label">{{ 'Overall readiness' if is_expert else 'Items for you' }}</span>
+            <span class="kpi-label">{{ t('Overall readiness', '总体完成度') if is_expert else t('Items for you', '待您处理') }}</span>
             <span class="kpi-value">{{ (kpis.readiness ~ '%') if is_expert else kpis.to_action }}</span>
-            <span class="kpi-sub">{{ ('{:,} of {:,} items closed'.format(kpis.done, kpis.total_items)) if is_expert else 'to collect or rework' }}</span>
+            <span class="kpi-sub">{{ t('{:,} of {:,} items closed'.format(kpis.done, kpis.total_items), '{:,} / {:,} 项已关闭'.format(kpis.done, kpis.total_items)) if is_expert else t('to collect or rework', '待收集或返工') }}</span>
         </a>
         <a class="kpi-tile" style="--i:2" href="/projects">
-            <span class="kpi-label">TD &amp; DoC documents</span>
-            <span class="kpi-value {{ 'is-alert' if kpis.outdated }}">{{ kpis.issued }} issued</span>
-            <span class="kpi-sub">{{ kpis.outdated }} need an update · {{ kpis.drafts }} draft{{ 's' if kpis.drafts != 1 }}</span>
+            <span class="kpi-label">{{ t('TD & DoC documents', 'TD 与 DoC 文件') }}</span>
+            <span class="kpi-value {{ 'is-alert' if kpis.outdated }}">{{ t(kpis.issued ~ ' issued', '已签发 ' ~ kpis.issued ~ ' 份') }}</span>
+            <span class="kpi-sub">{{ t(kpis.outdated ~ ' need an update · ' ~ kpis.drafts ~ ' draft' ~ ('s' if kpis.drafts != 1 else ''), kpis.outdated ~ ' 份需更新 · ' ~ kpis.drafts ~ ' 份草稿') }}</span>
         </a>
         <a class="kpi-tile" style="--i:3" href="/changes">
-            <span class="kpi-label">Supply-chain watch</span>
-            <span class="kpi-value {{ 'is-alert' if kpis.changes }}">{{ kpis.changes }} open change{{ 's' if kpis.changes != 1 }}</span>
-            <span class="kpi-sub">{{ kpis.expiring }} certificate{{ 's' if kpis.expiring != 1 }} expiring ≤ {{ EXPIRY_WINDOW }} days</span>
+            <span class="kpi-label">{{ t('Supply-chain watch', '供应链监控') }}</span>
+            <span class="kpi-value {{ 'is-alert' if kpis.changes }}">{{ t(kpis.changes ~ ' open change' ~ ('s' if kpis.changes != 1 else ''), kpis.changes ~ ' 项待处理变更') }}</span>
+            <span class="kpi-sub">{{ t(kpis.expiring ~ ' certificate' ~ ('s' if kpis.expiring != 1 else '') ~ ' expiring ≤ ' ~ EXPIRY_WINDOW ~ ' days', kpis.expiring ~ ' 份证书将于 ' ~ EXPIRY_WINDOW ~ ' 天内到期或已过期') }}</span>
         </a>
     </div>
 
@@ -50,10 +50,10 @@
             <h2 class="card-title">{{ t('How the service flows', '服务流程') }} <span class="hint">{{ t('live counts', '实时数量') }}</span></h2>
         </div>
         <div class="flow">
-            {% for name, count, note in flow %}
+            {% for name, name_zh, count, count_zh, note, note_zh in flow %}
             <div class="flow-step">
                 <span class="flow-index">{{ loop.index }}</span>
-                <span><span class="flow-name">{{ name }}</span><span class="flow-count">{{ count }}</span><span class="flow-note">{{ note }}</span></span>
+                <span><span class="flow-name">{{ t(name, name_zh) }}</span><span class="flow-count">{{ tt(count, count_zh) }}</span><span class="flow-note">{{ tb(note, note_zh) }}</span></span>
             </div>
             {% if not loop.last %}<span class="flow-arrow">→</span>{% endif %}
             {% endfor %}
@@ -76,64 +76,65 @@
 
     <div class="grid-2">
         <section class="card">
-            <h2 class="card-title">Things to do <span class="hint">most urgent first</span></h2>
+            <h2 class="card-title">{{ t('Things to do', '待办事项') }} <span class="hint">{{ t('most urgent first', '最紧急的在前') }}</span></h2>
             {% if todo %}
             <ul class="todo">
-                {% for t in todo %}
-                <li><a href="{{ t.href }}">
-                    <span class="dot dot-{{ t.level }}"></span>
-                    <span style="min-width:0"><span class="todo-title">{{ t.title }}</span><span class="todo-sub">{{ t.sub }}</span></span>
+                {% for td in todo %}
+                <li><a href="{{ td.href }}">
+                    <span class="dot dot-{{ td.level }}"></span>
+                    <span style="min-width:0"><span class="todo-title">{{ t(td.title, td.title_zh) }}</span><span class="todo-sub">{{ tt(td.sub, td.sub_zh) }}</span></span>
                     <span class="go">→</span></a></li>
                 {% endfor %}
             </ul>
             {% else %}
-            <div class="empty-state"><b>Nothing waiting.</b>Every open item is with the other side, or done.</div>
+            <div class="empty-state"><b>{{ t('Nothing waiting.', '暂无待办。') }}</b>{{ tb('Every open item is with the other side, or done.', '所有未完成条目都在对方处理中，或已完成。') }}</div>
             {% endif %}
         </section>
         <section class="card">
-            <h2 class="card-title">Certificates entering the expiry window</h2>
+            <h2 class="card-title">{{ t('Certificates entering the expiry window', '即将到期或已过期的证书') }}</h2>
             {% if expiring %}
             <table class="data">
-                <thead><tr><th>Supplier · material</th><th>Certificate</th><th class="num">Expires</th></tr></thead>
+                <thead><tr><th>{{ t('Supplier · material', '供应商 · 材料') }}</th><th>{{ t('Certificate', '证书') }}</th><th class="num">{{ t('Expires', '到期') }}</th></tr></thead>
                 <tbody>
                 {% for c in expiring %}
                 {% set left = c.expires | days_until %}
                 <tr data-href="/suppliers/{{ c.material.supplier_id }}" class="row-link">
                     <td><b>{{ c.material.supplier.name }}</b><br><span class="xs muted">{{ c.material.name }} · <span class="mono">{{ c.material.trace_code }}</span></span></td>
-                    <td>{{ CERT_SHORT[c.doc_type] }}<br><span class="xs muted mono">{{ c.number }}</span></td>
-                    <td class="num"><span class="badge {{ 'badge-high' if left < 0 else 'badge-warn' }}">{{ 'expired' if left < 0 else left ~ ' days' }}</span><br><span class="xs muted">{{ c.expires | day }}</span></td>
+                    <td>{{ t(CERT_SHORT[c.doc_type], CERT_SHORT_ZH.get(c.doc_type)) }}<br><span class="xs muted mono">{{ c.number }}</span></td>
+                    <td class="num"><span class="badge {{ 'badge-high' if left < 0 else 'badge-warn' }}">{{ t('expired', '已过期') if left < 0 else t(left ~ ' days', left ~ ' 天') }}</span><br><span class="xs muted">{{ c.expires | day }}</span></td>
                 </tr>
                 {% endfor %}
                 </tbody>
             </table>
             {% else %}
-            <div class="empty-state"><b>All supplier certificates are valid.</b>Nothing expires in the next {{ EXPIRY_WINDOW }} days.</div>
+            <div class="empty-state"><b>{{ t('All supplier certificates are valid.', '所有供应商证书均有效。') }}</b>{{ tb('Nothing expires in the next ' ~ EXPIRY_WINDOW ~ ' days.', '未来 ' ~ EXPIRY_WINDOW ~ ' 天内没有证书到期。') }}</div>
             {% endif %}
         </section>
     </div>
 
     <section class="card">
         <div class="card-head">
-            <h2 class="card-title">Projects</h2>
-            <a href="/projects" class="small">All projects →</a>
+            <h2 class="card-title">{{ t('Projects', '项目') }}</h2>
+            <a href="/projects" class="small">{{ t('All projects', '全部项目') }} →</a>
         </div>
         <div class="table-wrap">
         <table class="data scan">
-            <colgroup><col style="width:120px"><col><col style="width:190px"><col style="width:90px"><col style="width:200px"><col style="width:150px"><col style="width:110px"></colgroup>
-            <thead><tr><th>Project</th><th>Packaging</th><th>Client</th><th>Scenario</th><th>Progress</th><th>Stage</th><th class="num">Target</th></tr></thead>
+            <colgroup><col style="width:120px"><col><col style="width:190px"><col style="width:110px"><col style="width:200px"><col style="width:150px"><col style="width:130px"></colgroup>
+            <thead><tr><th>{{ t('Project', '项目') }}</th><th>{{ t('Packaging', '包装') }}</th><th>{{ t('Client', '客户') }}</th><th>{{ t('Scenario', '场景') }}</th><th>{{ t('Progress', '进度') }}</th><th>{{ t('Stage', '阶段') }}</th>
+                <th class="num" title="{{ tt('Target completion date — planned issue of the TD and EU DoC', '目标完成日期——计划签发 TD 与欧盟 DoC 的日期') }}">{{ t('Target completion', '目标完成日期') }}</th></tr></thead>
             <tbody>
             {% for r in rows %}
             <tr data-href="/projects/{{ r.p.id }}" class="row-link">
                 <td><span class="chip-id">{{ r.p.code }}</span></td>
-                <td><b>{{ r.p.title }}</b> <span class="xs muted">· {{ r.p.units | length }} unit{{ 's' if r.p.units | length != 1 }}</span></td>
+                <td><b>{{ r.p.title }}</b> <span class="xs muted">· {{ t(r.p.units | length ~ ' unit' ~ ('s' if r.p.units | length != 1 else ''), r.p.units | length ~ ' 个单元') }}</span></td>
                 <td>{{ r.p.client.name }}</td>
-                <td>{{ 'A · per unit' if r.p.scenario == 'A' else 'B · consolidated' }}</td>
+                <td>{{ t('A · per unit', 'A · 每单元') if r.p.scenario == 'A' else t('B · consolidated', 'B · 合并') }}</td>
                 <td>{{ stack(r.prog) }}<span class="xs muted tabnum">{{ r.prog.pct }}% · {{ r.prog.done }}/{{ r.prog.total }}</span></td>
                 <td>{{ stage(r.stage) }}</td>
                 <td class="num">{{ r.p.target_date | day }}</td>
             </tr>
             {% else %}
-            <tr><td colspan="7"><div class="empty-state"><b>No projects yet.</b><a href="/projects/new">Start the first TD / DoC project →</a></div></td></tr>
+            <tr><td colspan="7"><div class="empty-state"><b>{{ t('No projects yet.', '暂无项目。') }}</b><a href="/projects/new">{{ t('Start the first TD / DoC project', '创建第一个 TD / DoC 项目') }} →</a></div></td></tr>
             {% endfor %}
             </tbody>
         </table>
