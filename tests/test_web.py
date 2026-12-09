@@ -148,3 +148,27 @@ def test_dashboard_and_change_pages_are_bilingual(client, session):
     assert "影响报告" in body and "证书" in body
     client.get("/lang/en")
     assert "待办事项" not in client.get("/").text
+
+
+def test_rework_page_leads_with_the_reason_in_both_languages(client, session):
+    login(client, "lumen")
+    client.get("/lang/bi")
+    p = session.query(Project).filter_by(code="PRJ-2026-001").one()
+    s = next(x for x in p.submissions if x.status == "rejected")
+    body = client.get(f"/projects/{p.id}/items/{s.id}").text
+    assert 'id="rework"' in body and "退回原因" in body and "图纸版本 R2 与 Artwork R1 不一致" in body
+    assert body.index('id="rework"') < body.index('id="entry"') < body.index("rework-more")
+    assert 'id="rework"' not in client.get(f"/projects/{p.id}/items/{s.id}?full=1").text
+
+
+def test_expert_comment_is_kept_in_chinese(client, session):
+    login(client, "expert")
+    p = session.query(Project).filter_by(code="PRJ-2026-002").one()
+    s = next(x for x in p.submissions if x.status == "ai_reviewed")
+    client.post(f"/projects/{p.id}/items/{s.id}/decide",
+                data={"decision": "reject", "comment": "Upload the signed version.", "comment_zh": "请上传签字版。"})
+    session.expire_all()
+    s = session.get(Submission, s.id)
+    assert (s.review_comment, s.review_comment_zh) == ("Upload the signed version.", "请上传签字版。")
+    recent = client.get(f"/review?project={p.id}").text
+    assert f'data-href="/projects/{p.id}/items/{s.id}"' in recent and s.item_id in recent

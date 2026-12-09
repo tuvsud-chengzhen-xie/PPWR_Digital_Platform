@@ -10,6 +10,7 @@ rationale); four catalogue items are assembled by the platform itself.
 """
 from __future__ import annotations
 
+import re
 from collections import Counter
 
 from sqlalchemy.orm import Session
@@ -143,8 +144,23 @@ def request_na(session: Session, sub: Submission, reason: str, actor: str) -> No
     log(session, "N/A requested", actor, sub.project_id, sub.unit_id, sub.item_id, reason)
 
 
-def decide(session: Session, sub: Submission, decision: str, comment: str, actor: str) -> None:
-    """Expert decision: approve | reject | na."""
+SEED_REJECT = "Drawing revision R2 does not match artwork R1 — please upload the matching revision."
+BATCH_APPROVE = "Approved in batch — AI pre-review clear."
+# Chinese for comments the platform itself writes (also covers data stored before comments were bilingual)
+KNOWN_COMMENTS_ZH = {
+    SEED_REJECT: "图纸版本 R2 与 Artwork R1 不一致——请上传版本一致的图纸。",
+    BATCH_APPROVE: "批量批准——AI 初审未发现问题。",
+}
+
+
+def comment_zh(sub: Submission) -> str:
+    return sub.review_comment_zh or KNOWN_COMMENTS_ZH.get(sub.review_comment or "", "")
+
+
+def decide(session: Session, sub: Submission, decision: str, comment: str, actor: str, comment_zh: str = "") -> None:
+    """Expert decision: approve | reject | na. The comment is kept in English and Chinese: the expert
+    may enter both; a comment written in Chinese counts as the Chinese version; otherwise the configured
+    LLM translates it (no model → the client sees the original)."""
     if decision == "approve":
         sub.status = "na" if sub.na_requested else "approved"
     elif decision == "reject":
@@ -152,7 +168,14 @@ def decide(session: Session, sub: Submission, decision: str, comment: str, actor
     elif decision == "na":
         sub.status = "na"
         sub.na_reason = sub.na_reason or comment
+    if not comment_zh and comment:
+        if re.search(r"[\u4e00-\u9fff]", comment):
+            comment_zh = comment
+        else:
+            from . import llm
+            comment_zh = llm.translate_zh(comment)
     sub.review_comment, sub.reviewed_by, sub.reviewed_at = comment, actor, now()
+    sub.review_comment_zh = comment_zh
     sub.reopened_reason = ""
     log(session, {"approve": "approved", "reject": "rejected", "na": "marked N/A"}[decision],
         actor, sub.project_id, sub.unit_id, sub.item_id, comment)

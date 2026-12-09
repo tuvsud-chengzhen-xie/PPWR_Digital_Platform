@@ -34,8 +34,11 @@
   "C02-06": {
    "summary": ["The platform builds this item from your BOM: one line per component with material, mass and supplier. Make sure nothing is missing — inks, adhesives, labels and closures are components too.",
                "本项由平台根据 BOM 自动生成：每个组件一行，含材料、质量和供应商。请确保无遗漏——油墨、胶黏剂、标签和封口也是组件。"],
-   "terms": [["Integrated vs separate component", "集成组件与分离组件", "Integrated: stays attached (label, glue, ink); separate: removed by the user (lid, sleeve). Art 6(9) treats them differently.", "集成组件：保持附着（标签、胶、油墨）；分离组件：由用户取下（盖子、套标）。Art 6(9) 对二者区别对待。"]],
-   "logic": [["Annex VII 2(b) requires the materials of components; recyclability is assessed per unit including integrated components and separately for separate components (Art 6(9)).", "Annex VII 2(b) 要求列明组件材料；可回收性按单元（含集成组件）评估，分离组件单独评估（Art 6(9)）。"]],
+   "terms": [["Integrated component — Art 3(1)(43)", "集成组件——Art 3(1)(43)", "Integral to the packaging unit and its functioning; does not need to be separated from the main body for the packaging to work; typically discarded at the same time as the main body (not necessarily via the same disposal route). Same or different material — both possible.", "属于包装单元及其功能的组成部分；为保证包装功能无需与主体分离；通常与主体同时丢弃（不一定经同一处置途径）。材料可与主体相同或不同。"],
+             ["Separate component — Art 3(1)(44)", "分离组件——Art 3(1)(44)", "Distinct from the main body; needs to be disassembled completely and permanently from the main body; typically discarded before and separately from the main body. Also: components that come apart simply through mechanical stress during transport or sorting.", "与主体相区分；须从主体完全且永久拆分；通常先于主体并与之分开丢弃。另包括：仅因运输或分选过程中的机械应力即可分开的组件。"],
+             ["How to decide — three questions", "判定方法——三个问题", "Q1 Must the component be removed completely and permanently from the main body to use the packaging or reach the product? Q2 Is it typically discarded before, and separately from, the main body? Q3 Does it come apart simply through mechanical stress in transport or sorting? Yes to Q1 and Q2, or yes to Q3 → separate component. Otherwise → integrated component. That a part *can* be taken off is not the test: what counts is whether it *needs* to be fully and permanently separated and is normally discarded on its own.", "问题 1：使用包装或取用产品时，该组件是否必须从主体完全且永久地取下？问题 2：它是否通常先于主体、并与主体分开丢弃？问题 3：它是否仅因运输或分选中的机械应力就会分开？问题 1 和 2 均为“是”，或问题 3 为“是”→ 分离组件；否则 → 集成组件。“能够取下”不是判定标准：关键在于是否“必须”完全且永久分离，并通常单独丢弃。"],
+             ["Examples — Commission FAQ (ketchup bottle)", "示例——委员会 FAQ（番茄酱瓶）", "Peelable foil lid that consumers must fully remove to reach the product → separate. Closure system (cap) that normally is not completely and permanently separated and is discarded with the bottle → integrated. Label attached to the bottle → integrated. Inks, adhesives, coatings → integrated. If a case is unclear (e.g. a sleeve some users remove), write your reasoning in the BOM remarks; the expert confirms.", "消费者为取用产品须完全撕除的膜盖 → 分离组件。通常不会被完全且永久分离、随瓶丢弃的封口系统（瓶盖）→ 集成组件。附着在瓶身上的标签 → 集成组件。油墨、胶黏剂、涂层 → 集成组件。如情况不明确（如部分用户会撕掉的套标），请在 BOM 备注中写明判断理由，由专家确认。"]],
+   "logic": [["Annex VII 2(b) requires the materials of components; recyclability is assessed per unit including its integrated components, while separate components are assessed separately (Art 6(9)). Classifying a component as integrated or separate therefore changes the recyclability assessment — use the definitions of Art 3(1)(43)–(44), not the everyday meaning of 'removable'.", "Annex VII 2(b) 要求列明组件材料；可回收性按包装单元（含其集成组件）评估，分离组件单独评估（Art 6(9)）。因此组件判为集成或分离会影响可回收性评估——请依据 Art 3(1)(43)–(44) 的定义判定，而非日常意义上的“可取下”。"]],
    "info": [["Every component: type, material, mass (g), supplier / trace code, recycled content % for plastic.", "每个组件：类型、材料、质量（g）、供应商/追溯码、塑料的再生含量 %。"]],
    "minimum": [["Every component has material and mass", "每个组件均有材料与质量", "bom"]],
    "recommended": [["Link each component to the supplier library so certificates are checked automatically", "将每个组件关联至供应商库，以便自动核对证书"]],
@@ -43,7 +46,7 @@
    "good": [["C001 board GC2 13.6 g · C002 water-based ink 0.3 g · C003 PVA glue 0.1 g.", "C001 GC2 纸板 13.6 g · C002 水性油墨 0.3 g · C003 PVA 胶 0.1 g。"]],
    "bad": [["Only the main material listed.", "只列出主体材料。"]],
    "fields": {},
-   "kb": ["REG-ANNEX7", "REG-A6-9", "INT-FAQ-DRAWINGS"]
+   "kb": ["REG-A3-43-44", "INT-FAQ-COMPONENTS", "REG-ANNEX7", "REG-A6-9", "INT-FAQ-DRAWINGS"]
   },
   "C02-08": {
    "summary": ["Upload the full material composition of each component (supplier declaration), including additives, coatings and inks — the basis for the substance assessment.",
@@ -85,7 +88,7 @@
                "注明可回收性评估所用的方法或标准（Annex VII 2(d)——所采用的技术规范或解决方案）。"],
    "terms": [], "logic": [["Until the Art 6(4) delegated acts exist there is no PPWR harmonised method; say what you used and that it is guidance.", "在 Art 6(4) 授权法案出台前没有 PPWR 协调方法；说明所用方法并注明其为指引。"]],
    "info": [["Standard / guideline name and edition, plus any national or industry protocol.", "标准 / 指南名称及版本，以及任何国家或行业规程。"]],
-   "minimum": [["Method stated", "已注明方法", "field:method"]],
+   "minimum": [["Transitional assessment method stated (e.g. EN 13430 material recycling, used as guidance)", "已注明过渡期评估方法（如以 EN 13430 材料回收为指引）", "field:method"]],
    "recommended": [["State 'used as guidance — no presumption of conformity under the PPWR'", "注明“作为指引——在 PPWR 下不产生符合性推定”"]],
    "steps": [["Enter e.g. 'EN 13430:2004 (guidance) + recycler acceptance test'.", "填写如“EN 13430:2004（指引）+ 回收商接受性测试”。"]],
    "good": [["EN 13430:2004 used as guidance; repulpability test per paper-industry protocol (report PU-001-TST-004).", "以 EN 13430:2004 为指引；按造纸行业规程进行碎浆测试（报告 PU-001-TST-004）。"]],

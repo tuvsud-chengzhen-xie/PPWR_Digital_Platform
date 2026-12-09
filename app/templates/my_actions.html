@@ -15,7 +15,7 @@
         <ul class="todo">{% for s in rework %}
             <li><a href="/projects/{{ s.project_id }}/items/{{ s.id }}"><span class="dot dot-red"></span>
                 <span style="min-width:0"><span class="todo-title">{{ s.item_id }} · {{ tf(catalogue.item(s.item_id), 'name') }}</span>
-                <span class="todo-sub">{{ s.project.code }} · {{ s.unit.code if s.unit else t('project', '项目') }} — “{{ s.review_comment }}”</span></span><span class="go">→</span></a></li>
+                <span class="todo-sub">{{ s.project.code }} · {{ s.unit.code if s.unit else t('project', '项目') }} — “{{ tt(s.review_comment, review_comment_zh(s)) }}”</span></span><span class="go">→</span></a></li>
         {% endfor %}</ul>
         {% else %}<div class="empty-state"><b>{{ t('Nothing sent back.', '没有被退回的条目。') }}</b>{{ tb('Your submissions are with the reviewer or approved.', '您的提交正在审核中或已获批准。') }}</div>{% endif %}
     </section>
@@ -27,7 +27,7 @@
                 <span style="min-width:0"><span class="todo-title">{{ tf(catalogue.item(s.item_id), 'name') }}</span>
                 <span class="todo-sub">{{ s.project.code }} · {{ s.unit.code ~ ' ' ~ s.unit.name if s.unit else t('project-level', '项目级') }} · {{ catalogue.item(s.item_id).td }}</span></span><span class="go">→</span></a></li>
         {% endfor %}</ul>
-        {% if todo | length > 60 %}<p class="xs muted">{{ t('…and', '……另有') }} {{ todo | length - 60 }} {{ t('more — use the Data collection tab of each project.', '项——请使用各项目的“数据收集”标签页。') }}</p>{% endif %}
+        {% if todo | length > 60 %}<p class="xs muted">{{ t('…and', '……另有') }} {{ todo | length - 60 }} {{ t('more — use the Data collection tab of each project.', '项——请使用各项目的“资料收集”标签页。') }}</p>{% endif %}
         {% else %}<div class="empty-state"><b>{{ t('Everything is collected.', '所有资料均已收集。') }}</b></div>{% endif %}
     </section>
 </main>

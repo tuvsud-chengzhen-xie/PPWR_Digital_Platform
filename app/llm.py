@@ -104,3 +104,17 @@ def test_connection() -> tuple[bool, str]:
         return True, out[:40]
     except LLMError as exc:
         return False, str(exc)
+
+
+def translate_zh(text: str) -> str:
+    """Simplified-Chinese translation of a short expert comment, or "" when no model is configured
+    or the call fails (the client then sees the English original)."""
+    if not text.strip() or not configured():
+        return ""
+    try:
+        return chat([{"role": "system", "content": "Translate the user's text into Simplified Chinese for a packaging "
+                                                   "manufacturer. Keep item codes (e.g. C03-11), article references, "
+                                                   "numbers and units unchanged. Reply with the translation only."},
+                     {"role": "user", "content": text}], max_tokens=400, temperature=0)
+    except LLMError:
+        return ""

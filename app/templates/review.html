@@ -74,11 +74,27 @@
     </div>
 
     <section class="card">
-        <h2 class="card-title">{{ t('Recent decisions', '最近决定') }}</h2>
-        <ul class="timeline">
-            {% for h in recent %}<li><b>{{ h.action }}</b> · {{ h.item_id }} · {{ h.actor }} · <span class="muted">{{ h.at | ago }}</span>{% if h.comment %}<br><span class="muted">{{ h.comment }}</span>{% endif %}</li>
-            {% else %}<li>{{ t('No decisions yet.', '暂无决定。') }}</li>{% endfor %}
-        </ul>
+        <h2 class="card-title">{{ t('Recent decisions', '最近决定') }} <span class="hint">{{ t('click a row to open the item', '点击行可打开该条目') }}</span></h2>
+        {% set ACTION_ZH = {'approved': '已批准', 'rejected': '已退回', 'marked N/A': '已标记不适用'} %}
+        {% set ACTION_BADGE = {'approved': 'badge-ok', 'rejected': 'badge-high', 'marked N/A': 'badge-outline'} %}
+        {% if recent %}
+        <div class="table-wrap">
+        <table class="data">
+            <thead><tr><th>{{ t('Decision', '决定') }}</th><th>{{ t('Item', '条目') }}</th><th>{{ t('Requirement', '要求') }}</th><th>{{ t('Project · unit', '项目 · 单元') }}</th><th>{{ t('By · when', '决定人 · 时间') }}</th></tr></thead>
+            <tbody>
+            {% for r in recent %}{% set h = r.h %}
+            <tr {% if r.sub %}data-href="/projects/{{ r.sub.project_id }}/items/{{ r.sub.id }}" class="row-link"{% endif %}>
+                <td><span class="badge {{ ACTION_BADGE.get(h.action, 'badge-muted') }}">{{ t(h.action, ACTION_ZH.get(h.action)) }}</span></td>
+                <td>{% if r.sub %}<a href="/projects/{{ r.sub.project_id }}/items/{{ r.sub.id }}"><span class="chip-id">{{ h.item_id }}</span></a>{% else %}<span class="chip-id">{{ h.item_id }}</span>{% endif %}</td>
+                <td><b>{{ tf(r.item, 'name') if r.item else '—' }}</b>{% if h.comment %}<div class="xs muted">{{ h.comment }}</div>{% endif %}</td>
+                <td class="small">{{ r.project.code if r.project else '' }} · {{ (r.sub.unit.code ~ ' ' ~ r.sub.unit.name) if r.sub and r.sub.unit else t('project-level', '项目级') }}</td>
+                <td class="xs muted">{{ h.actor }} · {{ h.at | ago }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% else %}<p class="small muted">{{ t('No decisions yet.', '暂无决定。') }}</p>{% endif %}
     </section>
 </main>
 {% endblock %}

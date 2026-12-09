@@ -7,8 +7,8 @@
     <a class="btn btn-sm" href="/projects/{{ project.id }}/collect?unit={{ s.unit_id or 'project' }}#row-{{ s.id }}"
        data-back-to-list="/projects/{{ project.id }}/">← {{ t('Back to the list', '返回列表') }}</a>
 </div>
-<div class="layout-2col">
-<div class="layout-main">
+{% set rework = rework_mode | default(false) %}
+{% set head_html %}
     <section class="card">
         <div class="item-head">
             <div style="min-width:0">
@@ -21,8 +21,8 @@
         </div>
 
         <div style="margin-top:12px">
-        {% if s.status == 'rejected' %}
-        <div class="banner banner-error"><b>{{ t('Sent back by', '退回人') }} {{ s.reviewed_by }}:</b>&nbsp;{{ s.review_comment }}</div>
+        {% if s.status == 'rejected' and not rework %}
+        <div class="banner banner-error"><b>{{ t('Sent back by', '退回人') }} {{ s.reviewed_by }}:</b>&nbsp;{{ t(s.review_comment, review_comment_zh(s)) }}</div>
         {% endif %}
         {% if s.reopened_reason and s.status not in ('approved', 'na') %}
         <div class="banner banner-warn"><b>{{ t('Re-opened', '已重新打开') }}:</b>&nbsp;{{ s.reopened_reason }}</div>
@@ -33,7 +33,7 @@
         <div class="banner banner-info"><b>{{ t('N/A requested', '已申请不适用') }}:</b>&nbsp;{{ s.na_reason }}</div>
         {% endif %}
         {% if s.status == 'approved' %}
-        <div class="banner banner-ok"><b>{{ t('Approved', '已批准') }}</b>&nbsp;{{ t('by', '审批人') }} {{ s.reviewed_by }} · {{ s.reviewed_at | date }}{% if s.review_comment %} — {{ s.review_comment }}{% endif %}</div>
+        <div class="banner banner-ok"><b>{{ t('Approved', '已批准') }}</b>&nbsp;{{ t('by', '审批人') }} {{ s.reviewed_by }} · {{ s.reviewed_at | date }}{% if s.review_comment %} — {{ t(s.review_comment, review_comment_zh(s)) }}{% endif %}</div>
         {% endif %}
         {% if art_status != 'Applicable' and s.status != 'na' %}
         <div class="banner banner-warn">{{ t('Article status', '条款状态') }}: <b>&nbsp;{{ art_status }}</b>. {{ art_basis }}</div>
@@ -51,6 +51,8 @@
         </div>
     </section>
 
+{% endset %}
+{% set req_html %}
     {# ------------------------------------------------------------------ evidence requirements #}
     <section class="card req-card" id="requirements">
         <div class="card-head">
@@ -91,6 +93,7 @@
                     <b>{{ t('Missing before submission', '提交前仍缺少') }} ({{ ev.gaps | length }})</b>
                     <ul>{% for gp in ev.gaps %}<li>{{ t(gp.en, gp.zh) }}</li>{% endfor %}</ul>
                 </div>
+                {% elif ev.minimum and s.status == 'rejected' %}<div class="banner banner-warn small">{{ t('The minimum evidence is present, but the expert sent this item back — correct what the expert asked for, then re-submit.', '最低证据已齐全，但专家已退回本项——请按专家意见修改后重新提交。') }}</div>
                 {% elif ev.minimum %}<div class="banner banner-ok small">{{ t('Minimum evidence complete — ready to submit.', '最低证据已齐全——可以提交。') }}</div>{% endif %}
             </div>
             <div>
@@ -104,6 +107,8 @@
         {% endif %}
     </section>
 
+{% endset %}
+{% set guide_html %}
     {# ------------------------------------------------------------------ guidance #}
     <section class="card guide-card" id="guide">
         <div class="card-head"><h2 class="card-title">{{ t('How to complete this item', '如何完成本项') }} <span class="hint">{{ t('plain-language guidance', '通俗指引') }}{% if not g.detailed %} · {{ t('generic profile for this evidence type', '该证据类型的通用指引') }}{% endif %}</span></h2></div>
@@ -160,6 +165,8 @@
         </details>
     </section>
 
+{% endset %}
+{% set entry_html %}
     {% if it.system %}
     <section class="card">
         <h2 class="card-title">{{ t('Assembled by the platform', '由平台自动生成') }}</h2>
@@ -187,7 +194,7 @@
               data-precheck="/projects/{{ project.id }}/items/{{ s.id }}/precheck" data-lang="{{ lang }}">
             <fieldset {{ 'disabled' if locked }} style="border:0;padding:0;margin:0">
             {% for f in it.fields %}{% set fh = g.fields.get(f.k, {}) %}
-            <label class="field" style="margin-bottom:10px"><span class="field-label">{{ t(f.label, f.label_zh) }}</span>
+            <label class="field" style="margin-bottom:10px"{% if f.show_if %} data-show-if="f_{{ f.show_if[0] }}" data-show-if-prefix="{{ f.show_if[1] }}"{% endif %}><span class="field-label">{{ t(f.label, f.label_zh) }}</span>
                 {% if f.type == 'ta' %}<textarea name="f_{{ f.k }}" placeholder="{{ fh.ph or '' }}">{{ s.data.get(f.k, '') }}</textarea>
                 {% elif f.type == 'sel' %}<select name="f_{{ f.k }}"><option value="">— {{ tt('select', '请选择') }} —</option>
                     {% for o in f.options %}<option value="{{ o }}" {{ 'selected' if s.data.get(f.k) == o }}>{{ tt(o, f.options_zh[loop.index0] if f.options_zh and f.options_zh | length > loop.index0 else '') }}</option>{% endfor %}</select>
@@ -195,15 +202,17 @@
                     {% if fh.pattern %}data-pattern="{{ fh.pattern }}" data-pattern-msg="{{ tt(fh.msg[0], fh.msg[1]) }}"{% endif %}>{% endif %}
                 {% if fh.help %}<span class="field-help">{{ t(fh.help[0], fh.help[1]) }}</span>{% endif %}
                 <span class="field-help field-error" hidden></span>
+                {% if f.show_if %}<span class="field-help field-off-note">{{ t('Not needed for your answer above — it is ignored.', '根据上方的选择无需填写——此栏不计入。') }}</span>{% endif %}
                 {% if s.item_id.startswith('C01-') %}<span class="field-help">{{ t('From the packaging register — edit it on the', '来自包装登记表——请在') }} <a href="/projects/{{ project.id }}/packaging?unit={{ s.unit_id }}&edit={{ s.unit_id }}#unit-form">{{ t('Packaging & BOM', '包装与 BOM') }}</a> {{ t('tab.', '页编辑。') }}</span>{% endif %}
             </label>
             {% endfor %}
             {% if it.table %}
             <input type="hidden" name="t_rows" value="{{ table | length }}">
             <div class="table-wrap"><table class="data tbl-edit">
-                <thead><tr>{% for c in it.table %}<th>{{ c }}</th>{% endfor %}</tr></thead>
-                <tbody id="tblBody">{% for row in table %}{% set r = loop.index0 %}<tr>{% for c in it.table %}<td><input name="t_{{ r }}_{{ loop.index0 }}" value="{{ row[loop.index0] if row | length > loop.index0 else '' }}"></td>{% endfor %}</tr>{% endfor %}</tbody>
+                <thead><tr>{% for c in it.table %}<th>{{ t(c, it.table_zh[loop.index0] if it.table_zh else '') }}</th>{% endfor %}</tr></thead>
+                <tbody id="tblBody">{% for row in table %}{% set r = loop.index0 %}<tr>{% for c in it.table %}<td><input name="t_{{ r }}_{{ loop.index0 }}" value="{{ row[loop.index0] if row | length > loop.index0 else '' }}"{% if it.table_suggest and it.table_suggest.get(loop.index0 | string) %} list="tsug-{{ loop.index0 }}"{% endif %}></td>{% endfor %}</tr>{% endfor %}</tbody>
             </table></div>
+            {% for k, opts in (it.table_suggest or {}).items() %}<datalist id="tsug-{{ k }}">{% for o in opts %}<option value="{{ o }}">{% endfor %}</datalist>{% endfor %}
             <button type="button" class="btn btn-sm" style="margin-top:6px" data-add-row="tblBody" data-cols="{{ it.table | length }}">+ {{ t('Row', '行') }}</button>
             {% endif %}
             {% if not it.fields and not it.table %}
@@ -235,6 +244,8 @@
     </section>
     {% endif %}
 
+{% endset %}
+{% set evidence_html %}
     <section class="card" id="evidence">
         <div class="card-head">
             <h2 class="card-title">{{ t('Evidence', '证据文件') }} <span class="hint">{{ evidence | length }} · {{ t('IDs follow PU-xxx-Cxxx-TYPE-nnn', '编号规则 PU-xxx-Cxxx-TYPE-nnn') }}</span></h2>
@@ -275,9 +286,8 @@
         </form>
         {% endif %}
     </section>
-</div>
-
-<aside class="layout-rail">
+{% endset %}
+{% set rail_html %}
     <div class="rail-card ai-assist">
         <header class="rail-card-head ai-card-title">{{ octagon(18) }}<span class="rail-card-eyebrow">{{ t('AI guidance', 'AI 指引') }}</span></header>
         {% if ev.hints %}
@@ -322,6 +332,8 @@
         {% if s.status in ('submitted', 'ai_reviewed', 'pending', 'rejected') and not it.system %}
         <form method="post" action="/projects/{{ project.id }}/items/{{ s.id }}/decide" class="decision">
             <label class="field"><span class="field-label">{{ t('Comment (required to reject)', '意见（退回时必填）') }}</span><textarea name="comment" placeholder="{{ tt('What the client should fix, or a note for the file', '客户须修正的内容，或备注') }}"></textarea></label>
+            <label class="field"><span class="field-label">{{ t('Chinese version for the client (optional)', '给客户的中文意见（可选）') }}</span><textarea name="comment_zh" rows="2" placeholder="{{ tt('e.g. 图纸版本与 Artwork 不一致，请上传一致的版本。', '例：图纸版本与 Artwork 不一致，请上传一致的版本。') }}"></textarea>
+                <span class="field-help">{{ t('Left empty: translated by the configured AI model; without a model the client sees your English text. A comment written in Chinese above is used as is.', '留空时：由已配置的 AI 模型翻译；未配置模型时客户只看到英文。若上方意见直接用中文填写，则原样使用。') }}</span></label>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
                 <button class="btn btn-success btn-sm" name="decision" value="approve">{{ t('Confirm N/A', '确认不适用') if s.na_requested else t('Approve', '批准') }}</button>
                 <button class="btn btn-danger btn-sm" name="decision" value="reject">{{ t('Reject', '退回') }}</button>
@@ -342,7 +354,7 @@
     <div class="rail-card">
         <header class="rail-card-head"><span class="rail-card-eyebrow">{{ t('History', '历史') }}</span></header>
         <ul class="timeline">
-            {% for h in history %}<li><b>{{ h.action }}</b> · {{ h.actor }}<br><span class="muted">{{ h.at | date }}</span>{% if h.comment %}<br><span class="muted">{{ h.comment }}</span>{% endif %}</li>
+            {% for h in history %}<li><b>{{ t(h.action, {'approved': '已批准', 'rejected': '已退回', 'marked N/A': '已标记不适用', 'submitted': '已提交', 'reopened': '已重新打开', 'N/A requested': '已申请不适用'}.get(h.action)) }}</b> · {{ h.actor }}<br><span class="muted">{{ h.at | date }}</span>{% if h.comment %}<br><span class="muted">{{ h.comment }}</span>{% endif %}</li>
             {% else %}<li>{{ t('No activity yet.', '暂无记录。') }}</li>{% endfor %}
         </ul>
     </div>
@@ -351,6 +363,72 @@
         {% if prev %}<a class="btn btn-sm" href="/projects/{{ project.id }}/items/{{ prev.id }}">← {{ prev.item_id }}</a>{% else %}<span></span>{% endif %}
         {% if next %}<a class="btn btn-sm" href="/projects/{{ project.id }}/items/{{ next.id }}">{{ next.item_id }} →</a>{% endif %}
     </div>
+{% endset %}
+{% if rework %}
+<div class="rework-wrap">
+    <section class="card rework-card" id="rework">
+        <div class="item-head">
+            <div style="min-width:0">
+                <span class="eyebrow">{{ s.unit.code ~ ' ' ~ s.unit.name if s.unit else t('Project-level', '项目级') }} · {{ tf(cat, 'name') }}</span>
+                <h1><span class="chip-id" style="font-size:13px;vertical-align:3px">{{ s.item_id }}</span> {{ tf(it, 'name') }}</h1>
+            </div>
+            <div>{{ status(s.status) }}</div>
+        </div>
+        <div class="rework-reason">
+            <span class="rework-label">{{ t('Why it was sent back', '退回原因') }}</span>
+            <p class="rework-comment">{{ tb(s.review_comment, review_comment_zh(s)) }}</p>
+            <span class="xs muted">{{ s.reviewed_by }} · {{ s.reviewed_at | date }}</span>
+        </div>
+        {% set ai_issues = (s.ai_checks or []) | selectattr('ok', 'equalto', false) | list %}
+        <div class="rework-grid">
+            <div>
+                <h3 class="req-h">{{ t('What to change', '需要修改的内容') }}</h3>
+                <ul class="rework-list">
+                    <li>{{ t('Correct what the expert asked for above.', '按上方专家意见修改。') }}</li>
+                    {% for gp in ev.gaps %}<li>{{ t(gp.en, gp.zh) }}</li>{% endfor %}
+                    {% for h in ev.hints if h.kind == 'alert' and not h.en.startswith(('The expert asked', 'Project target date')) and 'days left' not in h.en %}<li>{{ t(h.en, h.zh) }}</li>{% endfor %}
+                    {% for c in ai_issues %}{% if not ev.gaps | selectattr('en', 'equalto', c.desc) | list %}<li>{{ t(c.desc, c.desc_zh) }}{% if c.msg %} <span class="xs muted">— {{ t(c.msg, c.msg_zh) }}</span>{% endif %}</li>{% endif %}{% endfor %}
+                </ul>
+            </div>
+            <div>
+                <h3 class="req-h">{{ t('What must be provided', '需要提供的资料') }}</h3>
+                <ul class="ai-checks">
+                    {% for m in ev.minimum %}<li>{{ check_mark(m.ok) }}<span>{{ t(m.en, m.zh) }}</span></li>
+                    {% else %}<li class="muted small">{{ t('Assembled by the platform — nothing to upload.', '由平台自动生成——无需上传。') }}</li>{% endfor %}
+                </ul>
+                <p class="xs muted" style="margin:6px 0 0">{{ t('Formats', '格式') }}: {{ g.formats | join(', ') | upper }}</p>
+            </div>
+        </div>
+        <div class="form-actions" style="margin-top:12px">
+            {% if not it.system %}<a class="btn btn-primary" href="#entry">{{ t('Edit my entry', '修改我的填写') }} ↓</a>{% endif %}
+            <a class="btn" href="#evidence">{{ t('Upload a corrected file', '上传修改后的文件') }} ↓</a>
+        </div>
+    </section>
+    {{ entry_html }}
+    {{ evidence_html }}
+    <details class="fold rework-more">
+        <summary>{{ t('More about this item — legal basis, step-by-step guidance, AI pre-review, history', '本项更多信息——法规依据、分步指引、AI 初审、历史记录') }}</summary>
+        <div class="fold-body">
+            {{ head_html }}
+            {{ req_html }}
+            {{ guide_html }}
+            <div class="rework-rail">{{ rail_html }}</div>
+        </div>
+    </details>
+    <p class="xs muted" style="text-align:center"><a href="?full=1">{{ t('Show the full item page', '显示完整的条目页面') }}</a></p>
+</div>
+{% else %}
+<div class="layout-2col">
+<div class="layout-main">
+    {{ head_html }}
+    {{ req_html }}
+    {{ guide_html }}
+    {{ entry_html }}
+    {{ evidence_html }}
+</div>
+<aside class="layout-rail">
+    {{ rail_html }}
 </aside>
 </div>
+{% endif %}
 {% endblock %}

@@ -13,7 +13,14 @@
                 <a class="kpi-tile" href="/projects/{{ project.id }}/guide?level=mandatory_from#open-evidence"><span class="kpi-label">{{ t('Required later', '日后必需') }}</span><span class="kpi-value">{{ gaps.counts.mandatory_from }}</span></a>
                 <a class="kpi-tile" href="/projects/{{ project.id }}/guide?level=supporting#open-evidence"><span class="kpi-label">{{ t('Recommended evidence', '建议证据') }}</span><span class="kpi-value">{{ gaps.counts.supporting }}</span></a>
             </div>
-            {% for a in alerts[:3] %}<div class="banner banner-info small" style="margin-top:8px"><b>{{ t('Regulatory update', '法规动态') }} <a href="/updates/{{ a.u.id }}">{{ a.u.code }}</a>:</b>&nbsp;{{ t(a.u.title, a.u.title_zh) }} — {{ a.open }} {{ t('open', '待收集') }} / {{ a.approved }} {{ t('approved to re-check', '已批准待复核') }}</div>{% endfor %}
+            {% for a in alerts[:3] %}
+            <div class="update-alert">
+                <div><b>{{ t('Regulatory update', '法规动态') }}</b> <a href="/updates/{{ a.u.id }}"><span class="chip-id">{{ a.u.code }}</span></a> {{ t(a.u.title, a.u.title_zh) }}</div>
+                <div class="update-alert-links">
+                    {% if a.open %}<a class="pill" href="/updates/{{ a.u.id }}#impact-{{ project.id }}-open">{{ t(a.open ~ ' open — to collect', a.open ~ ' 项待收集') }} →</a>{% else %}<span class="pill is-static">{{ t('0 open', '0 项待收集') }}</span>{% endif %}
+                    {% if a.approved %}<a class="pill" href="/updates/{{ a.u.id }}#impact-{{ project.id }}-approved">{{ t(a.approved ~ ' approved — to re-check', a.approved ~ ' 项已批准待复核') }} →</a>{% else %}<span class="pill is-static">{{ t('0 approved to re-check', '0 项已批准待复核') }}</span>{% endif %}
+                </div>
+            </div>{% endfor %}
         </section>
         <section class="card">
             <div class="card-head">
@@ -36,16 +43,17 @@
 
         <section class="card">
             <div class="card-head">
-                <h2 class="card-title">{{ t('Collection progress by category', '按类别的收集进度') }} <span class="hint">{{ t('16 categories · all units', '16 个类别 · 全部单元') }}</span></h2>
+                <h2 class="card-title">{{ t('Collection progress by category', '按类别的收集进度') }} <span class="hint">{{ t('16 categories · all units · click a category to open it', '16 个类别 · 全部单元 · 点击类别即可打开') }}</span></h2>
                 <a class="small" href="/projects/{{ project.id }}/collect">{{ t('Open data collection', '打开资料收集') }} →</a>
             </div>
-            <table class="data">
+            <table class="data cat-progress">
                 <colgroup><col style="width:40px"><col><col style="width:110px"><col style="width:220px"></colgroup>
                 <tbody>
                 {% for c in cats %}
-                <tr>
+                <tr data-href="{{ c.href }}" class="row-link" title="{{ tt('Open this category in Data collection', '在资料收集中打开此类别') }}">
                     <td><span class="cat-no" style="width:24px;height:24px;font-size:11px">{{ c.cat.id }}</span></td>
-                    <td><b>{{ tf(c.cat, 'name') }}</b><br><span class="xs muted">{{ c.cat.td }}</span></td>
+                    <td><a href="{{ c.href }}"><b>{{ tf(c.cat, 'name') }}</b></a><br><span class="xs muted">{{ c.cat.td }}</span>
+                        {% if c.parts | length > 1 %}<div class="cat-units">{% for x in c.parts %}<a href="/projects/{{ project.id }}/collect?unit={{ x.unit }}#cat-{{ c.cat.id }}" class="{{ 'is-open' if x.prog.open }}">{{ x.label or t('project', '项目') }} {{ x.prog.done }}/{{ x.prog.total }}</a>{% endfor %}</div>{% endif %}</td>
                     <td class="num xs tabnum">{{ c.done }}/{{ c.total }}</td>
                     <td>{{ stack(c) }}</td>
                 </tr>
@@ -103,7 +111,7 @@
             <header class="rail-card-head"><span class="rail-card-eyebrow">{{ t('Audit trail', '审计记录') }}</span></header>
             <ul class="timeline">
                 {% for h in history %}
-                <li><b>{{ h.action }}</b>{% if h.item_id %} · {{ h.item_id }}{% endif %}<br>
+                <li><b>{{ t(h.action, ACTION_ZH.get(h.action)) }}</b>{% if h.item_id %} · {{ h.item_id }}{% endif %}<br>
                     <span class="muted">{{ h.actor }} · {{ h.at | ago }}</span>{% if h.comment %}<br><span class="muted">{{ h.comment | truncate(90) }}</span>{% endif %}</li>
                 {% else %}<li>{{ t('No activity yet.', '暂无记录。') }}</li>{% endfor %}
             </ul>

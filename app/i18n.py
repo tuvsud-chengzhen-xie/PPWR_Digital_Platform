@@ -104,6 +104,9 @@ STATUS_ZH = {"pending": "未收集", "submitted": "待 AI 初审", "ai_reviewed"
              "approved": "已批准", "rejected": "已退回 — 需返工", "na": "不适用"}
 VERDICT_ZH = {"pass": "AI：未发现问题", "warn": "AI：需核查", "fail": "AI：发现问题"}
 STAGE_ZH = {"collecting": "资料收集中", "review": "审核中", "ready": "可签发", "issued": "TD 与 DoC 已签发"}
+ACTION_ZH = {"approved": "已批准", "rejected": "已退回", "marked N/A": "已标记不适用", "submitted": "已提交",
+             "reopened": "已重新打开", "N/A requested": "已申请不适用", "reopened by change": "因变更重新打开",
+             "smart import": "智能导入", "included in TD": "已纳入 TD", "left out of TD (optional content)": "未纳入 TD（可选内容）"}
 LEVEL = {
     "mandatory_now": ("Legally required now", "法定 · 现行必需", "badge-high"),
     "mandatory_from": ("Legally required from", "法定 · 将于以下日期起必需", "badge-warn"),
@@ -115,4 +118,4 @@ LEVEL = {
 
 def install(env) -> None:
     env.globals.update(t=t, tt=tt, tb=tb, tp=tp, tf=tf, cur_lang=cur_lang, LANGS=LANGS, LANG_TITLES=LANG_TITLES,
-                       STATUS_ZH=STATUS_ZH, VERDICT_ZH=VERDICT_ZH, STAGE_ZH=STAGE_ZH, LEVEL=LEVEL)
+                       STATUS_ZH=STATUS_ZH, VERDICT_ZH=VERDICT_ZH, STAGE_ZH=STAGE_ZH, LEVEL=LEVEL, ACTION_ZH=ACTION_ZH)

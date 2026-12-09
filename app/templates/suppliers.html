@@ -12,8 +12,9 @@
     <div class="layout-2col">
         <div class="layout-main">
             <section class="card">
-                <table class="data scan">
-                    <colgroup><col style="width:80px"><col><col style="width:90px"><col style="width:90px"><col style="width:90px"><col style="width:110px"></colgroup>
+                <div class="table-wrap">
+                <table class="data scan is-fit">
+                    <colgroup><col style="width:76px"><col><col style="width:78px"><col style="width:84px"><col style="width:96px"><col style="width:120px"></colgroup>
                     <thead><tr><th>{{ t('Code', '代码') }}</th><th>{{ t('Supplier', '供应商') }}</th><th class="num">{{ t('Materials', '物料') }}</th><th class="num">{{ t('Certificates', '证书') }}</th><th class="num">{{ t('Used in BOM', 'BOM 中使用') }}</th><th>{{ t('Attention', '关注') }}</th></tr></thead>
                     <tbody>
                     {% for r in rows %}
@@ -28,6 +29,7 @@
                     {% endfor %}
                     </tbody>
                 </table>
+                </div>
             </section>
         </div>
         <aside class="layout-rail">
@@ -37,7 +39,7 @@
                 <a href="/suppliers/{{ c.material.supplier_id }}" style="display:block;color:inherit;margin-bottom:8px;text-decoration:none" class="small">
                     <b>{{ t(CERT_SHORT[c.doc_type], CERT_SHORT_ZH.get(c.doc_type)) }}</b> · {{ c.material.supplier.name }}<br>
                     <span class="xs muted">{{ c.material.trace_code }} · {{ c.number }}</span>
-                    <span class="badge {{ 'badge-high' if left < 0 else 'badge-warn' }}">{{ t('expired', '已过期') if left < 0 else left ~ ' d' }}</span></a>
+                    <span class="badge {{ 'badge-high' if left < 0 else 'badge-warn' }}">{{ t('expired', '已过期') if left < 0 else t(left ~ ' d', left ~ ' 天') }}</span></a>
                 {% else %}<p class="small muted" style="margin:0">{{ t('Nothing expiring.', '暂无即将到期的证书。') }}</p>{% endfor %}
             </div>
             <div class="rail-card">

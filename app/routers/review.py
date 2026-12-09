@@ -142,7 +142,7 @@ def item_td_include(pid: int, sid: int, include: str = Form("1"), session: Sessi
 # ---------------------------------------------------------------------------
 
 @router.get("/projects/{pid}/items/{sid}", response_class=HTMLResponse)
-def item_page(pid: int, sid: int, request: Request, session: Session = Depends(get_session),
+def item_page(pid: int, sid: int, request: Request, full: int = 0, session: Session = Depends(get_session),
               user: User = Depends(auth.require_user)):
     p = auth.get_project(session, user, pid)
     s = _sub(session, p, sid)
@@ -166,7 +166,9 @@ def item_page(pid: int, sid: int, request: Request, session: Session = Depends(g
         next_open=open_peers[0] if open_peers else None, comps=unit_comps, table=table,
         locked=s.status in ("approved", "na") and not user.is_expert,
         ev=guidance.evaluate(p, s, evidence=_evidence_for(p, s)), suggestions=assistant.suggestions_for(s.item_id),
-        if_app=guidance.if_applicable(p, s.unit, s.item_id) if s.status == "na" else None))
+        if_app=guidance.if_applicable(p, s.unit, s.item_id) if s.status == "na" else None,
+        # a client opening an item sent back for rework sees a focused page: reason, what to fix, the form
+        rework_mode=s.status == "rejected" and not user.is_expert and not full))
 
 
 @router.post("/projects/{pid}/items/{sid}/save")
@@ -228,14 +230,14 @@ def item_na(pid: int, sid: int, reason: str = Form(...), session: Session = Depe
 
 
 @router.post("/projects/{pid}/items/{sid}/decide")
-def item_decide(pid: int, sid: int, decision: str = Form(...), comment: str = Form(""),
+def item_decide(pid: int, sid: int, decision: str = Form(...), comment: str = Form(""), comment_zh: str = Form(""),
                 go_next: Optional[str] = Form(None), session: Session = Depends(get_session),
                 user: User = Depends(auth.require_expert)):
     p = auth.get_project(session, user, pid)
     s = _sub(session, p, sid)
-    if decision == "reject" and not comment.strip():
+    if decision == "reject" and not (comment.strip() or comment_zh.strip()):
         return redirect(f"/projects/{pid}/items/{sid}", "Tell the client what to fix — a comment is required.", "warn")
-    workflow.decide(session, s, decision, comment.strip(), user.display_name)
+    workflow.decide(session, s, decision, comment.strip() or comment_zh.strip(), user.display_name, comment_zh.strip())
     session.commit()
     label = {"approve": "Approved", "reject": "Sent back for rework", "na": "Marked N/A"}[decision]
     if go_next:
@@ -286,9 +288,14 @@ def queue(request: Request, project: Optional[int] = None, verdict: Optional[str
         rank = {"fail": 0, "warn": 1, "pass": 2}
         waiting_expert.sort(key=lambda s: (rank.get(s.ai_verdict, 3), s.project_id, s.item_id))
         waiting_ai.sort(key=lambda s: (s.project_id, s.item_id))
-        recent = session.query(AuditEvent).filter(AuditEvent.project_id.in_([p.id for p in scope]),
+        events = session.query(AuditEvent).filter(AuditEvent.project_id.in_([p.id for p in scope]),
                                                   AuditEvent.action.in_(("approved", "rejected", "marked N/A"))) \
             .order_by(AuditEvent.at.desc()).limit(15).all()
+        subs_by = {(s.project_id, s.unit_id, s.item_id): s for p in scope for s in p.submissions}
+        projects_by = {p.id: p for p in scope}
+        recent = [{"h": h, "sub": subs_by.get((h.project_id, h.unit_id, h.item_id)),
+                   "item": catalogue.item(h.item_id) if h.item_id else None,
+                   "project": projects_by.get(h.project_id)} for h in events]
         return render("review.html", base_context(request, session, "review", projects=projects, scope_id=project,
                                                   waiting_ai=waiting_ai, waiting_expert=waiting_expert,
                                                   verdict=verdict or "", recent=recent,
@@ -325,7 +332,8 @@ def approve_clear(project: int = Form(...), session: Session = Depends(get_sessi
     n = 0
     for s in p.submissions:
         if s.status == "ai_reviewed" and s.ai_verdict == "pass":
-            workflow.decide(session, s, "approve", "Approved in batch — AI pre-review clear.", user.display_name)
+            workflow.decide(session, s, "approve", workflow.BATCH_APPROVE, user.display_name,
+                            workflow.KNOWN_COMMENTS_ZH[workflow.BATCH_APPROVE])
             n += 1
     session.commit()
     return redirect(f"/review?project={project}", f"{n} AI-clear item(s) approved")

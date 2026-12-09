@@ -103,8 +103,8 @@ def _advance(session, project, target: dict, actor_client: str, default="approve
         if want == "ai_reviewed":
             continue
         if want == "rejected":
-            workflow.decide(session, s, "reject", "Drawing revision R2 does not match artwork R1 — please "
-                                                  "upload the matching revision.", "HDL PPWR Expert")
+            workflow.decide(session, s, "reject", workflow.SEED_REJECT, "HDL PPWR Expert",
+                            workflow.KNOWN_COMMENTS_ZH[workflow.SEED_REJECT])
         else:
             workflow.decide(session, s, "approve", "", "HDL PPWR Expert")
 

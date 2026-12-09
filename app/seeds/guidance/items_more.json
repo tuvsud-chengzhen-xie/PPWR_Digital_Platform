@@ -123,7 +123,7 @@
    "steps": [["Choose the DoC number; enter the TD number shown on the TD & DoC tab; name the signatory and function; enter the place.", "确定 DoC 编号；填写“TD 与 DoC”页显示的技术文档编号；填写签署人及职务；填写地点。"]],
    "good": [["DoC-2026-09-PS001 · TD-PRJ-2026-001 v3 · Dr A. Weber, Head of Quality · Hamburg.", "DoC-2026-09-PS001 · TD-PRJ-2026-001 v3 · Dr A. Weber，质量负责人 · 汉堡。"]],
    "bad": [["Signatory = consultant (the manufacturer must sign).", "签署人为顾问（须由制造商签署）。"]],
-   "fields": {"sign": {"ph": "Dr A. Weber, Head of Quality", "help": ["Name and function of the authorised person.", "授权人姓名及职务。"], "pattern": ",", "msg": ["Add the function after a comma, e.g. ', Head of Quality'.", "请在逗号后补充职务，如“, 质量负责人”。"]}},
+   "fields": {"sign": {"ph": "Dr A. Weber, Head of Quality", "help": ["Name and function of the authorised person.", "授权人姓名及职务。"], "pattern": ",", "msg": ["Add the function after an English (half-width) comma ',', e.g. 'Dr A. Weber, Head of Quality'.", "请在英文半角逗号“,”（不是中文逗号“，”）后补充职务，如“Dr A. Weber, Head of Quality”。"]}},
    "kb": ["REG-A38-39", "REG-ANNEX8", "REG-A15-2", "INT-FAQ-DOCTYPE"]
   }
  }

@@ -65,6 +65,29 @@ def test_ai_checks_are_bilingual(session):
     assert any(c["desc_zh"] for c in checks)
 
 
+def test_gaps_name_missing_fields_once_and_enforce_formats(session):
+    p = session.query(Project).filter_by(code="PRJ-2026-001").one()
+    label = guidance.evaluate(p, _sub(p, "C11-40", "PU-001"),
+                              data_override={"mfr": "", "imported": "", "importer": "", "loc": ""})
+    texts = [g["en"] for g in label["gaps"]]
+    assert not any(t.startswith(("Import status stated", "Position of manufacturer")) for t in texts)
+    assert "需选择是否进口；如为进口，需填写进口商名称与邮寄地址" in [g["zh"] for g in label["gaps"]]
+    doc = guidance.evaluate(p, _sub(p, "C16-66"), data_override={"docNo": "D-1", "tdNo": "T-1",
+                                                                  "sign": "1234，adgr", "place": "Shenzhen"})
+    assert doc["minimum"][0]["ok"] is False and doc["ready_pct"] == 0
+    assert len(doc["gaps"]) == 1 and "英文半角逗号" in doc["gaps"][0]["zh"]
+    sku = guidance.evaluate(p, _sub(p, "C01-02", "PU-001"), data_override={"sku": ""})
+    assert sku["gaps"][0]["en"].startswith("Fill in: ") and "All fields completed" not in sku["gaps"][0]["en"]
+
+
+def test_compliance_guide_agrees_with_the_item_page(session):
+    for p in session.query(Project):
+        for r in guidance.project_gaps(p)["rows"]:
+            ev = guidance.evaluate(p, r["sub"])
+            assert (r["met"], r["total"]) == (sum(1 for m in ev["minimum"] if m["ok"]), len(ev["minimum"])), \
+                (p.code, r["sub"].item_id)
+
+
 def test_rag_cross_lingual_and_citations():
     hits = rag.search("重金属限值是多少", corpus=False)
     assert hits and hits[0].id == "REG-A5-4"

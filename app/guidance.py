@@ -202,10 +202,11 @@ def if_applicable(project, unit, item_id: str) -> Obligation | None:
 
 def need_zh(zh: str) -> str:
     """Minimum-evidence lines are written as states ('已填写 …'); for something still missing
-    the Chinese must read as a to-do ('需填写 …'), not as if it were already done."""
-    if zh and zh.startswith("已"):
-        return "需" + zh[1:]
-    return zh
+    the Chinese must read as a to-do ('需填写 …'), not as if it were already done — also in
+    conditional clauses ('如为进口，已填写…' → '如为进口，需填写…', '如适用已填写' → '如适用需填写')."""
+    if not zh:
+        return zh
+    return re.sub(r"(^|[；;，,、]|如适用|如为进口)\s*已", r"\1需", zh)
 
 
 _STATE_WORDS = {"entered", "registered", "attached", "uploaded", "stated", "filled", "selected", "completed",
@@ -252,6 +253,27 @@ def _components(project, unit):
     return [c for u in units for c in u.components]
 
 
+def _field_valid(g: dict, d: dict, k: str) -> bool:
+    """Filled, and in the expected format when the guidance defines one (e.g. 'name, function')."""
+    v = str(d.get(k, "")).strip()
+    if not v:
+        return False
+    pat = (g.get("fields", {}).get(k) or {}).get("pattern")
+    return bool(re.search(pat, v)) if pat else True
+
+
+def spec_keys(spec: str) -> set[str]:
+    """Entry fields a minimum-evidence spec reads ('__file' / '__table' for uploads and tables)."""
+    parts = spec.split(":")
+    kind = parts[0]
+    if kind in ("field", "pattern", "minlen", "keywords", "num_le", "num_gt", "date_within") and len(parts) > 1:
+        return {parts[1]}
+    if kind == "fields" and len(parts) > 1:
+        return set(parts[1].split(","))
+    return {"file": {"__file"}, "table": {"__table"}, "importer": {"imported", "importer"},
+            "pcr": {"app", "pcr"}, "pfas": {"app", "note", "__file"}}.get(kind, set())
+
+
 def _check(spec: str, ctx: dict):
     """True = satisfied, False = missing, None = cannot be verified automatically (expert confirms)."""
     d, ev, g = ctx["data"], ctx["evidence"], ctx["g"]
@@ -262,9 +284,9 @@ def _check(spec: str, ctx: dict):
         types = parts[1].split(",") if len(parts) > 1 and parts[1] else None
         return any(types is None or e.type_code in types for e in ev) or (bool(ev) and types is not None and None)
     if kind == "field":
-        return filled(parts[1])
+        return _field_valid(g, d, parts[1])
     if kind == "fields":
-        return all(filled(k) for k in parts[1].split(","))
+        return all(_field_valid(g, d, k) for k in parts[1].split(","))
     if kind == "pattern":
         k = parts[1]
         if not filled(k):
@@ -340,6 +362,76 @@ def validate_fields(item: dict, g: dict, d: dict) -> list[dict]:
     return out
 
 
+def _field_labels(it: dict) -> dict:
+    return {f["k"]: (f["label"], f.get("label_zh") or f["label"]) for f in it.get("fields", [])}
+
+
+def assess(project, sub, it: dict, g: dict, unit, evidence, d: dict, table: list) -> dict:
+    """Minimum evidence, AI checks and the merged gap list for one submission.
+    Shared by the item page, the pre-check and the compliance guide so they always agree."""
+    ob = obligation(project, unit, sub.item_id, done=sub.status in ("approved", "na"))
+    preview = SimpleNamespace(item_id=sub.item_id, data=d, table=table, na_requested=False, na_reason="",
+                              status=sub.status)
+    ai_checks = [] if it.get("system") else ai_review.review(preview, project, unit, evidence)[1]
+    ctx = {"data": d, "evidence": evidence, "g": g, "project": project, "unit": unit, "table": table,
+           "ai_checks": ai_checks}
+    labels = _field_labels(it)
+    field_issues = validate_fields(it, g, d)
+    issue_by_key = {fi["field"]: fi for fi in field_issues}
+    minimum = []
+    for en, zh, spec in g.get("minimum", []):
+        m = {"en": en, "zh": zh, "spec": spec, "ok": _check(spec, ctx), "keys": spec_keys(spec)}
+        if m["ok"] is False and spec.split(":")[0] in ("field", "fields"):
+            keys = spec.split(":")[1].split(",")
+            empty = [k for k in keys if not str(d.get(k, "")).strip()]
+            wrong = [k for k in keys if k in issue_by_key and k not in empty]
+            names = lambda ks, i: [labels.get(k, (k, k))[i] for k in ks]  # noqa: E731
+            if en == "All fields completed":   # generic line — say which fields
+                m["en"], m["zh"] = "Fill in: " + ", ".join(names(empty, 0)), "需填写：" + "、".join(names(empty, 1))
+                if not empty:
+                    m["en"], m["zh"] = "Correct the format", "需更正格式"
+            elif len(keys) > 1 and empty and len(empty) < len(keys):   # partly filled — say what is left
+                m["en"] += " — missing: " + ", ".join(names(empty, 0))
+                m["zh"] = need_zh(zh) + "——缺少：" + "、".join(names(empty, 1))
+            for k in wrong:
+                fi = issue_by_key[k]
+                m["en"] += f" — {fi['label']}: {fi['en']}"
+                m["zh"] = (m["zh"] if m["zh"] != zh else need_zh(zh)) + f"——{fi['label_zh'] or fi['label']}：{fi['zh']}"
+                fi["merged"] = True
+        if m["ok"] is False:
+            m["zh"] = need_zh(m["zh"])
+        minimum.append(m)
+    gaps = []
+    if ob.code != "not_required":
+        for m in minimum:
+            if m["ok"] is False:
+                gaps.append({"kind": "missing", "en": m["en"], "zh": m["zh"]})
+        missing_keys = set().union(*[m["keys"] for m in minimum if m["ok"] is False]) if minimum else set()
+        has_file_rule = any(m["spec"].startswith("file") for m in minimum)
+        for c in ai_checks:
+            generic = re.match(r"^“.+” completed$", c["desc"]) or (c["desc"] == "Evidence file attached" and has_file_rule)
+            if g["detailed"] and generic:
+                continue  # already covered by a more specific minimum-evidence line
+            if c["ok"] is not False:
+                continue
+            if set(c.get("keys") or []) & missing_keys:
+                continue  # reads the same entry fields as a minimum-evidence line already listed
+            if any(_same_requirement(c["desc"], m["en"]) for m in minimum):
+                continue  # the same requirement is already listed as a minimum-evidence line
+            if not any(c["desc"] == x.get("en") for x in gaps):
+                gaps.append({"kind": "check", "en": c["desc"] + (f" — {c['msg']}" if c.get("msg") else ""),
+                             "zh": need_zh(c.get("desc_zh", "")) + (f"——{c['msg_zh']}" if c.get("msg_zh") else ""),
+                             "ref": c.get("ref", "")})
+        for fi in field_issues:
+            if not fi.get("merged"):
+                gaps.append({"kind": "format", "en": f"{fi['label']}: {fi['en']}",
+                             "zh": f"{fi['label_zh'] or fi['label']}：{fi['zh']}"})
+    done_n = sum(1 for m in minimum if m["ok"])
+    pct = round(100 * done_n / len(minimum)) if minimum else (100 if not gaps else 0)
+    return {"ob": ob, "minimum": minimum, "ai_checks": ai_checks, "gaps": gaps, "field_issues": field_issues,
+            "met": done_n, "ready_pct": pct}
+
+
 def evaluate(project, sub, unit=None, evidence=None, data_override: dict | None = None,
              table_override: list | None = None) -> dict:
     """Full live guidance state for one submission. Pure: never changes the submission."""
@@ -351,42 +443,11 @@ def evaluate(project, sub, unit=None, evidence=None, data_override: dict | None 
     if data_override:
         d.update(data_override)
     table = table_override if table_override is not None else (sub.table or [])
-    ob = obligation(project, unit, sub.item_id, done=sub.status in ("approved", "na"))
-    preview = SimpleNamespace(item_id=sub.item_id, data=d, table=table, na_requested=False, na_reason="",
-                              status=sub.status)
-    ai_checks = [] if it.get("system") else ai_review.review(preview, project, unit, evidence)[1]
-    ctx = {"data": d, "evidence": evidence, "g": g, "project": project, "unit": unit, "table": table,
-           "ai_checks": ai_checks}
-    minimum = []
-    for en, zh, spec in g.get("minimum", []):
-        minimum.append({"en": en, "zh": zh, "spec": spec, "ok": _check(spec, ctx)})
-    field_issues = validate_fields(it, g, d)
-    gaps = []
-    for m in minimum:
-        if m["ok"] is False:
-            m["zh"] = need_zh(m["zh"])
-    if ob.code != "not_required":
-        for m in minimum:
-            if m["ok"] is False:
-                gaps.append({"kind": "missing", "en": m["en"], "zh": m["zh"]})
-        has_file_rule = any(m["spec"].startswith("file") for m in minimum)
-        for c in ai_checks:
-            generic = re.match(r"^“.+” completed$", c["desc"]) or (c["desc"] == "Evidence file attached" and has_file_rule)
-            if g["detailed"] and generic:
-                continue  # already covered by a more specific minimum-evidence line
-            if c["ok"] is False and any(_same_requirement(c["desc"], m["en"]) for m in minimum):
-                continue  # the same requirement is already listed as a minimum-evidence line
-            if c["ok"] is False and not any(c["desc"] == x.get("en") for x in gaps):
-                gaps.append({"kind": "check", "en": c["desc"] + (f" — {c['msg']}" if c.get("msg") else ""),
-                             "zh": need_zh(c.get("desc_zh", "")), "ref": c.get("ref", "")})
-        for fi in field_issues:
-            gaps.append({"kind": "format", "en": f"{fi['label']}: {fi['en']}",
-                         "zh": f"{fi['label_zh'] or fi['label']}：{fi['zh']}"})
+    a = assess(project, sub, it, g, unit, evidence, d, table)
+    ob, minimum, ai_checks = a["ob"], a["minimum"], a["ai_checks"]
     to_verify = [m for m in minimum if m["ok"] is None] + [c for c in ai_checks if c["ok"] is None]
-    done_n = sum(1 for m in minimum if m["ok"])
-    pct = round(100 * done_n / len(minimum)) if minimum else (100 if not gaps else 0)
-    return {"item": it, "g": g, "ob": ob, "minimum": minimum, "ai_checks": ai_checks, "gaps": gaps,
-            "to_verify": to_verify, "field_issues": field_issues, "ready_pct": pct,
+    return {"item": it, "g": g, "ob": ob, "minimum": minimum, "ai_checks": ai_checks, "gaps": a["gaps"],
+            "to_verify": to_verify, "field_issues": a["field_issues"], "ready_pct": a["ready_pct"],
             "hints": hints(project, sub, unit, evidence, d, ob, g),
             "kb": [e for e in (rag.pool_entry(x) for x in g.get("kb", [])) if e]}
 
@@ -406,11 +467,13 @@ def hints(project, sub, unit, evidence, d: dict, ob: Obligation, g: dict) -> lis
     if ob.overdue:
         add("alert", f"Project target date {ob.due:%d %b %Y} has passed and this legally required item is still open.",
             f"项目目标日期 {ob.due:%Y-%m-%d} 已过，而该法定必需项仍未完成。")
-    elif ob.code == "mandatory_now" and ob.days_left is not None and ob.days_left <= 30:
+    elif ob.code == "mandatory_now" and ob.days_left is not None and 0 <= ob.days_left <= 30 and not sub.is_done:
         add("alert", f"{ob.days_left} days left until the project target date — legally required item.",
             f"距项目目标日期还有 {ob.days_left} 天——该项为法定必需。")
     if sub.status == "rejected" and sub.review_comment:
-        add("alert", f"The expert asked: {sub.review_comment}", f"专家退回意见：{sub.review_comment}")
+        from . import workflow
+        add("alert", f"The expert asked: {sub.review_comment}",
+            f"专家退回意见：{workflow.comment_zh(sub) or sub.review_comment}")
     expected = it["evidence_code"]
     if evidence and not any(e.type_code == expected for e in evidence) and sub.item_id not in ai_review.FIELD_ONLY:
         add("tip", f"Files are uploaded, but none is of the expected type {expected} "
@@ -506,12 +569,10 @@ def project_gaps(project) -> dict:
               "rejected" if s.status == "rejected" else "pending"] += 1
         evidence = [e for e in ev_by.get(s.item_id, []) if e.unit_id in (s.unit_id, None)]
         g = item_guidance(s.item_id)
-        ctx = {"data": s.data or {}, "evidence": evidence, "g": g, "project": project, "unit": s.unit,
-               "table": s.table or [], "ai_checks": s.ai_checks or []}
-        mins = [(en, zh, _check(spec, ctx)) for en, zh, spec in g.get("minimum", [])]
-        missing = [(en, need_zh(zh)) for en, zh, ok in mins if ok is False]
+        a = assess(project, s, it, g, s.unit, evidence, dict(s.data or {}), s.table or [])
+        missing = [(m["en"], m["zh"]) for m in a["minimum"] if m["ok"] is False]
         rows.append({"sub": s, "item": it, "ob": ob, "missing": missing,
-                     "met": sum(1 for *_x, ok in mins if ok), "total": len(mins)})
+                     "met": a["met"], "total": len(a["minimum"])})
     rows.sort(key=lambda r: (ORDER[r["ob"].code], r["ob"].due or dt.date.max, r["sub"].item_id,
                              r["sub"].unit.code if r["sub"].unit else ""))
     recon["hdr_pending"] = recon["pending"] + recon["hdr_platform"] + recon["hdr_not_required"]

@@ -137,6 +137,8 @@
             const td = document.createElement("td");
             const inp = document.createElement("input");
             inp.name = `t_${rows}_${c}`;
+            const first = tbody.querySelector(`input[name="t_0_${c}"]`);
+            if (first && first.getAttribute("list")) inp.setAttribute("list", first.getAttribute("list"));
             td.appendChild(inp); tr.appendChild(td);
         }
         tbody.appendChild(tr);
@@ -307,6 +309,21 @@
         const ta = document.getElementById(b.dataset.sampleInto);
         ta.value = b.dataset.sample;
     }));
+    // Dependent fields: e.g. the importer box is greyed out unless "Yes — imported" is selected.
+    document.querySelectorAll("[data-show-if]").forEach(wrap => {
+        const form = wrap.closest("form");
+        const ctrl = form && form.querySelector('[name="' + CSS.escape(wrap.dataset.showIf) + '"]');
+        const input = wrap.querySelector("input, textarea, select");
+        if (!ctrl || !input) return;
+        const sync = () => {
+            const on = !ctrl.value || ctrl.value.startsWith(wrap.dataset.showIfPrefix) || ctrl.value.startsWith("To be");
+            wrap.classList.toggle("is-off", !on);
+            input.readOnly = !on;
+            input.tabIndex = on ? 0 : -1;
+        };
+        ctrl.addEventListener("change", sync);
+        sync();
+    });
 })();
 
 /* Navigation memory — "Back" from an item returns to the list exactly where it was left
@@ -347,6 +364,19 @@
                 setTimeout(() => row.classList.remove("is-flash"), 2200);
             });
         }
+    }
+    // #cat-4 → open that category of the collection board and bring it into view
+    if (/^#cat-\d+$/.test(location.hash)) {
+        const d = document.querySelector('details[data-key="' + location.hash.slice(1) + '"]');
+        if (d) {
+            d.open = true;
+            requestAnimationFrame(() => d.scrollIntoView({ block: "start" }));
+        }
+    }
+    // #impact-… anchors on a regulatory update: flash the list the overview linked to
+    if (location.hash.startsWith("#impact-")) {
+        const el = document.getElementById(location.hash.slice(1));
+        if (el) requestAnimationFrame(() => { el.scrollIntoView({ block: "center" }); el.classList.add("is-flash"); });
     }
 
     document.querySelectorAll("[data-back-to-list]").forEach(a => {

@@ -79,9 +79,9 @@
             {% for row in impact %}
             <div class="impact-block">
                 <h3><a href="/projects/{{ row.project.id }}/guide">{{ row.project.code }} · {{ row.project.title }}</a></h3>
-                {% if row.approved %}<p class="small"><b>{{ t('Approved items to re-check', '需复核的已批准条目') }} ({{ row.approved | length }})</b></p>
+                {% if row.approved %}<p class="small" id="impact-{{ row.project.id }}-approved"><b>{{ t('Approved items to re-check', '需复核的已批准条目') }} ({{ row.approved | length }})</b></p>
                 <ul class="small">{% for s in row.approved %}<li><a href="/projects/{{ row.project.id }}/items/{{ s.id }}"><span class="chip-id">{{ s.item_id }}</span> {{ tf(catalogue.item(s.item_id), 'name') }}</a> · {{ s.unit.code if s.unit else t('project', '项目') }}</li>{% endfor %}</ul>{% endif %}
-                {% if row.open %}<p class="small"><b>{{ t('Open items — collect against the update', '待收集条目——按新规收集') }} ({{ row.open | length }})</b></p>
+                {% if row.open %}<p class="small" id="impact-{{ row.project.id }}-open"><b>{{ t('Open items — collect against the update', '待收集条目——按新规收集') }} ({{ row.open | length }})</b></p>
                 <ul class="small">{% for s in row.open %}<li><a href="/projects/{{ row.project.id }}/items/{{ s.id }}"><span class="chip-id">{{ s.item_id }}</span> {{ tf(catalogue.item(s.item_id), 'name') }}</a> · {{ s.unit.code if s.unit else t('project', '项目') }} · {{ status(s.status) }}</li>{% endfor %}</ul>{% endif %}
                 {% if row.documents %}<p class="small banner banner-warn">{{ row.documents | length }} {{ t('issued document(s) may need an update (Art 39(2): the DoC is continuously updated).', '份已签发文件可能需要更新（Art 39(2)：DoC 须持续更新）。') }}</p>{% endif %}
                 {% if is_expert and row.approved %}

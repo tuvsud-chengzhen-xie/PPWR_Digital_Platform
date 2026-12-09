@@ -18,10 +18,12 @@
 </div>
 
 {% if current %}
-<div class="banner banner-info small" style="margin-bottom:12px">
-    <b>{{ t('Collected once for the whole project', '整个项目只需收集一次') }}:</b>&nbsp;
-    {% for iid in ['C14-54', 'C12-46', 'C16-66'] %}{% set ps = project_subs.get(iid) %}{% if ps %}<a href="/projects/{{ project.id }}/items/{{ ps.id }}"><span class="chip-id">{{ iid }}</span> {{ tf(catalogue.item(iid), 'name') }}</a>{{ ' · ' if not loop.last }}{% endif %}{% endfor %}
-    — <a href="?unit=project">{{ t('all project-level items', '全部项目级条目') }} →</a>
+<div class="project-level-strip">
+    <span class="pls-label">{{ t('Collected once for the whole project', '整个项目只需收集一次') }}</span>
+    <span class="pls-items">
+    {% for iid in ['C14-54', 'C12-46', 'C16-66'] %}{% set ps = project_subs.get(iid) %}{% if ps %}<a class="pls-item" href="/projects/{{ project.id }}/items/{{ ps.id }}"><span class="chip-id">{{ iid }}</span> {{ tf(catalogue.item(iid), 'name') }}</a>{% endif %}{% endfor %}
+    <a class="pls-item pls-all" href="?unit=project">{{ t('All project-level items', '全部项目级条目') }} →</a>
+    </span>
 </div>
 {% endif %}
 

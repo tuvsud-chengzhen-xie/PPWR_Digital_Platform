@@ -9,6 +9,7 @@ import markupsafe
 from fastapi import Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
+from jinja2 import pass_context
 from sqlalchemy.orm import Session
 
 from . import ai_review, applicability, catalogue, changes, config, i18n, workflow
@@ -57,16 +58,23 @@ def num(v) -> str:
     return f"{v:,}"
 
 
-def ago(v) -> str:
+def _ago_pair(v) -> tuple[str, str]:
     if not v:
-        return ""
+        return "", ""
     delta = dt.datetime.now() - v
     if delta.days >= 1:
-        return f"{delta.days} d ago"
+        return f"{delta.days} d ago", f"{delta.days} 天前"
     h = delta.seconds // 3600
     if h:
-        return f"{h} h ago"
-    return f"{max(1, delta.seconds // 60)} min ago"
+        return f"{h} h ago", f"{h} 小时前"
+    m = max(1, delta.seconds // 60)
+    return f"{m} min ago", f"{m} 分钟前"
+
+
+@pass_context
+def ago(ctx, v) -> str:
+    en, zh = _ago_pair(v)
+    return i18n.text_pair(i18n.lang_of(ctx["request"]) if "request" in ctx else "en", en, zh, " ")
 
 
 def nl2br(v):
@@ -87,7 +95,7 @@ templates.env.globals.update(
     today=dt.date.today, VERDICT_LABEL_ZH=ai_review.VERDICT_LABEL_ZH,
     CERT_SHORT_ZH=catalogue.CERT_SHORT_ZH, CHG_KIND=changes.KIND_LABEL, CHG_KIND_ZH=changes.KIND_LABEL_ZH,
     CHG_STATUS=changes.STATUS_LABEL, chg_title=changes.title_pair, chg_desc=changes.description_pair,
-    outdated_zh=changes.outdated_reason_zh,
+    outdated_zh=changes.outdated_reason_zh, review_comment_zh=workflow.comment_zh,
 )
 i18n.install(templates.env)
 

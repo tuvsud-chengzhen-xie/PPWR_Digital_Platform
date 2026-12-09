@@ -289,9 +289,12 @@ def _r_standards(ctx):
 
 
 def _r_doc(ctx):
+    sign = str(ctx.data.get("sign", "")).strip()
     return [check("EU DoC number", _filled(ctx, "docNo"), ctx.data.get("docNo") or "Missing", KB["annex8"]),
             check("TD number / version referenced", _filled(ctx, "tdNo"), ctx.data.get("tdNo") or "Missing", KB["annex8"]),
-            check("Signatory (name, function)", _filled(ctx, "sign"), ctx.data.get("sign") or "Missing", KB["annex8"]),
+            check("Signatory (name, function)", bool(sign) and "," in sign,
+                  (sign + " — add the function after an English comma ','") if sign and "," not in sign
+                  else (sign or "Missing"), KB["annex8"]),
             check("Place of issue", _filled(ctx, "place"), ctx.data.get("place") or "Missing", KB["annex8"])]
 
 
@@ -421,9 +424,49 @@ RULES = {
 def _generic(ctx) -> list[dict]:
     out = []
     for f in ctx.item.get("fields", []):
-        out.append(check(f"“{f['label']}” completed", _filled(ctx, f["k"]),
-                         str(ctx.data.get(f["k"], ""))[:80] or "Empty", KB["checklist"]))
+        c = check(f"“{f['label']}” completed", _filled(ctx, f["k"]),
+                  str(ctx.data.get(f["k"], ""))[:80] or "Empty", KB["checklist"])
+        c["keys"] = [f["k"]]
+        out.append(c)
     return out
+
+
+# Entry fields each check reads ("__file" = an uploaded file, "__table" = the item table). The guidance
+# uses this to avoid listing the same gap twice — once as a minimum-evidence line, once as an AI check.
+CHECK_KEYS = {
+    "UPI filled — the single index of the packaging in the TD and DoC": ["upi"],
+    "Packaging name and level given": ["pkgName", "pkgType"],
+    "Product / SKU scope stated (DoC object of declaration)": ["sku"],
+    "Packaging supplier and country of manufacture given": ["sup", "country"],
+    "Packaging mass (g) given — Art 10 minimisation baseline": ["mass"],
+    "Dimensions (mm) given — Art 24 empty-space input": ["dims"],
+    "Photo / artwork reference or photo files present": ["ref", "__file"],
+    "Recognised test method (ICP-OES/MS, AAS, EN 13657, IEC 62321)": ["method"],
+    "PFAS applicability decided": ["app"], "N/A rationale recorded": ["note"],
+    "PFAS test report / declaration attached": ["__file"], "Food-contact status stated": ["app"],
+    "Recyclability conclusion written (Art 6(1), Annex II)": ["concl"],
+    "Transitional assessment method stated": ["method"],
+    "PCR % recorded for the plastic part": ["pcr"],
+    "Minimisation conclusion written (Art 10(1))": ["concl"],
+    "Manufacturer name and postal address on the packaging (Art 15(6))": ["mfr"],
+    "Import status stated": ["imported"],
+    "Importer name and postal address on the packaging (Art 18(3))": ["importer"],
+    "Position of manufacturer / importer information on the artwork": ["loc"],
+    "Standards list has at least one entry (Annex VII 2(d))": ["__table"],
+    "EU DoC number": ["docNo"], "TD number / version referenced": ["tdNo"],
+    "Signatory (name, function)": ["sign"], "Place of issue": ["place"],
+    "Prepared / Reviewed / Approved all named (TD §21)": ["prep", "rev", "appr"],
+    "Evidence file attached": ["__file"],
+    "Report / CoC file attached (Annex VII 2(f) test reports)": ["__file"],
+    "Report number and laboratory registered": ["cocno", "lab"],
+    "Scope covers all components incl. inks and adhesives": ["scope"],
+    "Applicability selected": ["app"], "Report / declaration attached": ["__file"],
+    "Number and issuer registered": ["rno", "lab", "declno", "issuer"],
+    "Method and values stated (targeted PFAS / total fluorine)": ["method", "val"],
+    "Food-contact declaration attached": ["__file"], "Materials / conditions of use stated": ["scope"],
+    "Statement number, issuer and date registered": ["stno", "issuer", "date"],
+    "Basis cites the Art 5 evidence": ["basis"], "Conclusion written": ["concl"],
+}
 
 
 # Items whose entry is itself the evidence (register data, decisions, sign-offs) — no file expected.
@@ -468,6 +511,7 @@ def review(sub: Submission, project: Project, unit: PackagingUnit | None,
     for c in checks:
         c["desc_zh"] = c.get("desc_zh") or desc_zh(c["desc"])
         c["msg_zh"] = c.get("msg_zh") or msg_zh(c.get("msg", ""))
+        c.setdefault("keys", CHECK_KEYS.get(c["desc"], []))
     oks = [c["ok"] for c in checks]
     verdict = "fail" if False in oks else "warn" if None in oks else "pass"
     return verdict, checks
@@ -541,6 +585,7 @@ DESC_ZH_RE = [
     (re.compile(r"^Report within (\d+) months$"), lambda m: f"报告在 {m.group(1)} 个月内"),
 ]
 MSG_ZH = [
+    (" — add the function after an English comma ','", "——请在英文半角逗号“,”后补充职务"),
     ("No file — acceptable only if the entry itself is the evidence", "无文件——仅当填写内容本身即为证据时可接受"),
     ("No file — confirm with the supplier", "无文件——请与供应商确认"), ("No file uploaded", "未上传文件"),
     ("All four metals below the limit of detection (as reported)", "四项金属均低于检出限（按报告）"),

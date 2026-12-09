@@ -83,8 +83,25 @@ def overview(pid: int, request: Request, session: Session = Depends(get_session)
     from ..db import AuditEvent
     history = session.query(AuditEvent).filter(AuditEvent.project_id == p.id) \
         .order_by(AuditEvent.at.desc()).limit(12).all()
+    # per category: progress in each unit (and the project-level items) — each links into the collection board
+    cats = workflow.category_progress(p.submissions)
+    for c in cats:
+        parts = []
+        for u in p.units:
+            pr = workflow.progress([s for s in p.submissions if s.unit_id == u.id
+                                    and catalogue.item(s.item_id)["cat"] == c["cat"]["id"]])
+            if pr["total"]:
+                parts.append({"label": u.code, "unit": str(u.id), "prog": pr})
+        pr = workflow.progress([s for s in p.submissions if s.unit_id is None
+                                and catalogue.item(s.item_id)["cat"] == c["cat"]["id"]])
+        if pr["total"]:
+            parts.append({"label": None, "unit": "project", "prog": pr})
+        c["parts"] = parts
+        c["href"] = next((f"/projects/{p.id}/collect?unit={x['unit']}#cat-{c['cat']['id']}" for x in parts
+                          if x["prog"]["open"]), f"/projects/{p.id}/collect?unit={parts[0]['unit']}#cat-{c['cat']['id']}"
+                         if parts else f"/projects/{p.id}/collect")
     return render("project/overview.html", project_context(
-        request, session, p, "overview", cats=workflow.category_progress(p.submissions), units=unit_rows,
+        request, session, p, "overview", cats=cats, units=unit_rows,
         history=history, groups=sorted(applicability.material_groups(p)), gaps=guidance.project_gaps(p),
         alerts=monitor.project_alerts(session, p)))
 

@@ -251,6 +251,7 @@ class Submission(Base):
     ai_checks_json = Column(Text, nullable=True)
     ai_at = Column(DateTime, nullable=True)
     review_comment = Column(Text, default="")
+    review_comment_zh = Column(Text, default="")   # Chinese version for the client (expert-entered or translated)
     reviewed_by = Column(String, default="")
     reviewed_at = Column(DateTime, nullable=True)
     submitted_by = Column(String, default="")
